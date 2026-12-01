@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>TIỂU ĐỘI 2P - Hệ Thống Quản Lý Thư Viện Số Hiện Đại</title>
+    <link rel="icon" type="image/png" href="{{ asset('images/logo-2p.png') }}">
 
     <!-- Google Fonts: Montserrat (Heavy/Black), Inter & Be Vietnam Pro -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -52,22 +53,17 @@
 
         body {
             font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
-            background-color: #f8fafc;
+            background-color: #f4f5f7;
             color: #334155;
             -webkit-font-smoothing: antialiased;
             -moz-osx-font-smoothing: grayscale;
             overflow-x: hidden;
         }
 
-        /* Nền canvas dịu mắt chuẩn công thái học với hiệu ứng radial mềm */
+        /* Nền canvas xám nhạt chuẩn Fahasa giúp các khối trắng nổi bật sạch sẽ */
         .deep-dark-bg,
         .light-canvas-bg {
-            background-color: #f8fafc;
-            background-image: 
-                radial-gradient(circle at 15% 10%, rgba(99, 102, 241, 0.05) 0px, transparent 40%),
-                radial-gradient(circle at 85% 25%, rgba(14, 165, 233, 0.04) 0px, transparent 45%),
-                radial-gradient(circle at 50% 75%, rgba(99, 102, 241, 0.03) 0px, transparent 50%);
-            background-attachment: fixed;
+            background-color: #f4f5f7;
         }
 
         /* Card tiêu chuẩn Modern Minimalist */
@@ -303,169 +299,365 @@
     @include('layouts.navigation')
 
     <!-- ========================================================================= -->
-    <!-- 2. HERO BANNER: GRAFFITI / STARBOY SHARP SPIKES & SPARKLE STARS           -->
+    <!-- 2. PHÂN HỆ HERO BANNER & SLIDE TRANG CHỦ CHUẨN FAHASA                     -->
     <!-- ========================================================================= -->
-    <section id="hero" class="relative pt-6 pb-12 sm:pt-8 sm:pb-16 bg-slate-50 overflow-hidden">
-        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
-            
-            <!-- THẺ BANNER NỀN DARK-ACCENT CAO CẤP VỚI HIỆU ỨNG ÁNH SÁNG VÀ VIỀN TỐI -->
-            <div class="relative rounded-3xl sm:rounded-[2.5rem] overflow-hidden bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 border-2 border-slate-800/90 shadow-2xl p-5 sm:p-7 lg:p-9 text-center">
-                
-                <!-- Hiệu ứng quầng sáng nền (Ambient Glow Backdrops) -->
-                <div class="absolute -top-32 -left-32 w-80 sm:w-96 h-80 sm:h-96 bg-indigo-600/25 rounded-full blur-[90px] sm:blur-[110px] pointer-events-none"></div>
-                <div class="absolute -bottom-32 -right-32 w-80 sm:w-96 h-80 sm:h-96 bg-amber-500/20 rounded-full blur-[90px] sm:blur-[110px] pointer-events-none"></div>
-                <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full max-w-2xl h-64 bg-violet-600/15 rounded-full blur-[80px] pointer-events-none"></div>
+    <section id="hero" class="relative py-5 sm:py-6">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
 
-                <!-- Lưới hạt sao li ti (Micro Star Grid) -->
-                <div class="absolute inset-0 opacity-10 bg-[radial-gradient(#818cf8_1px,transparent_1px)] [background-size:24px_24px] pointer-events-none"></div>
-
-                <!-- Badge Tiêu Đề Phụ Đầu Banner -->
-                <div class="relative z-10 inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-slate-900/90 border border-slate-700/80 text-[11px] font-bold text-slate-300 mb-2 sm:mb-3 backdrop-blur-md shadow-xs">
-                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-ping"></span>
-                    <span class="text-emerald-400 font-mono tracking-widest uppercase">NÂNG TẦM TRI THỨC</span>
-                </div>
-
-                <!-- ========================================================================= -->
-                <!-- ĐIỂM NHẤN TRUNG TÂM: TYPOGRAPHY CHỮ LỚN "TIỂU ĐỘI 2P" PHONG CÁCH STARBOY / SPIKES -->
-                <!-- ========================================================================= -->
-                <div class="relative z-10 max-w-4xl mx-auto flex flex-col items-center justify-center text-center">
-                    
-                    <!-- Khung Logo Chrome 3D & Bàn Tay Kim Cương (Cân chỉnh kích cỡ tỉ lệ vàng gọn gàng w-28 h-28 sm:w-32 sm:h-32) -->
-                    <div class="relative group mb-2">
-                        <!-- Quầng sáng Ambient Glow phía sau Logo (Galactic Cyber: Royal Blue & Cyan) -->
-                        <div class="absolute -inset-1.5 bg-gradient-to-r from-blue-600/30 via-cyan-400/40 to-blue-500/30 rounded-2xl blur-xl opacity-80 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none"></div>
-
-                        <!-- Khung viền tinh tế bo góc quanh Logo 2P nền đen huyền bí -->
-                        <div class="relative w-28 h-28 sm:w-32 sm:h-32 rounded-2xl bg-black border-2 border-slate-700/80 p-2 flex items-center justify-center anim-logo-cosmic overflow-hidden ring-1 ring-white/20 transform group-hover:scale-108 transition-all duration-500">
-                            <img src="{{ asset('images/logo-2p.png') }}" 
-                                 alt="Logo Tiểu Đội 2P" 
-                                 class="w-full h-full object-contain rounded-xl select-none transform group-hover:scale-110 transition-transform duration-700">
-                        </div>
-                    </div>
-
-                    <!-- Tiêu Đề TIỂU ĐỘI 2P (Montserrat Black / Căn giữa hoàn hảo, đầy đủ dấu chữ) -->
-                    <div class="w-full flex items-center justify-center text-center my-1 sm:my-1.5 overflow-visible">
-                        <h1 class="hero-brand-galactic text-2xl sm:text-3xl md:text-4xl font-black uppercase select-none text-center">
-                            <span>TIỂU ĐỘI</span><span class="ml-2.5 sm:ml-3 inline-block">2P</span>
-                        </h1>
-                    </div>
-                </div>
-
-                <!-- ========================================================================= -->
-                <!-- KHẨU HIỆU (SLOGAN): BỨC PHÁ TRI THỨC - DẪN LỐI TƯƠNG LAI                  -->
-                <!-- ========================================================================= -->
-                <div class="relative z-10 mt-1 sm:mt-1.5 mb-1 w-full text-center">
-                    <div class="font-inter inline-flex items-center justify-center gap-2 font-bold text-xs sm:text-sm tracking-[0.2em] uppercase pl-[0.2em]">
-                        <svg class="w-3.5 h-3.5 text-cyan-400 anim-star-twinkle shrink-0" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/>
-                        </svg>
-                        <span class="text-transparent bg-clip-text bg-gradient-to-r from-slate-100 via-white to-cyan-200 drop-shadow-[0_0_15px_rgba(6,182,212,0.4)]">
-                            BỨC PHÁ TRI THỨC — DẪN LỐI TƯƠNG LAI
-                        </span>
-                        <svg class="w-3.5 h-3.5 text-cyan-400 anim-star-twinkle-delay shrink-0" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M12 0L14.59 9.41L24 12L14.59 14.59L12 24L9.41 14.59L0 12L9.41 9.41L12 0Z"/>
-                        </svg>
-                    </div>
-                    <p class="mt-1 text-slate-300 text-xs sm:text-sm max-w-xl mx-auto font-normal leading-relaxed">
-                        Hệ thống thư viện số hóa thế hệ mới. Khám phá kho sách chuyên ngành tinh hoa, mượn trả minh bạch và trải nghiệm đặc quyền Scholar VIP miễn cọc 0đ.
-                    </p>
-                </div>
-
-                <!-- ========================================================================= -->
-                <!-- CÁC NÚT KÊU GỌI HÀNH ĐỘNG (CTA BUTTONS)                                   -->
-                <!-- ========================================================================= -->
-                <div class="relative z-10 mt-3.5 sm:mt-4 flex flex-col sm:flex-row items-center justify-center gap-3">
-                    <!-- NÚT 1: [KHÁM PHÁ KHO SÁCH] (Nền đen/indigo bo góc lớn, đổ bóng) -->
-                    <a href="{{ route('books.index') }}" 
-                       class="w-full sm:w-auto inline-flex items-center justify-center gap-2.5 px-6 py-2.5 sm:py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-indigo-600/35 hover:shadow-indigo-500/50 hover:scale-[1.03] active:scale-95 transition-all duration-200 border border-indigo-400/40 cursor-pointer">
-                        <svg class="w-4 h-4 text-indigo-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
-                        </svg>
-                        <span>KHÁM PHÁ KHO SÁCH</span>
-                        <svg class="w-3.5 h-3.5 text-indigo-200" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
-                        </svg>
-                    </a>
-
-                    <!-- NÚT 2: [ĐĂNG KÝ HỘI VIÊN VIP] (Viền mảnh, chữ đậm kèm icon vương miện) -->
-                    <a href="{{ route('membership.index') }}" 
-                       class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-2.5 sm:py-3 rounded-xl bg-slate-900/90 hover:bg-amber-950/40 text-amber-300 hover:text-amber-200 font-black text-xs sm:text-sm uppercase tracking-wider backdrop-blur-md border-2 border-amber-400/70 hover:border-amber-400 shadow-md shadow-amber-500/10 hover:shadow-amber-500/25 hover:scale-[1.03] active:scale-95 transition-all duration-200 cursor-pointer">
-                        <svg class="w-4 h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="currentColor">
-                            <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/>
-                        </svg>
-                        <span>ĐĂNG KÝ HỘI VIÊN VIP</span>
-                        <span class="px-1.5 py-0.5 rounded text-[9px] font-mono font-black bg-amber-400 text-slate-950 uppercase">0đ CỌC</span>
-                    </a>
-                </div>
-
-                <!-- ========================================================================= -->
-                <!-- Ô TÌM KIẾM SÁCH TRỰC TIẾP (QUICK SEARCH BAR)                               -->
-                <!-- ========================================================================= -->
-                <div class="relative z-30 mt-4 sm:mt-5 max-w-3xl mx-auto"
+            <!-- 1. KHỐI SLIDER CHÍNH (8 CỘT) + 2 SUB-BANNERS (4 CỘT) -->
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
+                <!-- CỘT TRÁI: CAROUSEL SLIDER (8 CỘT) -->
+                <div class="lg:col-span-8 relative"
                      x-data="{
-                        searchQuery: '{{ request('search') }}',
-                        placeholderIdx: 0,
-                        placeholderPrefix: 'Thử tìm: ',
-                        placeholders: [
-                            'Ứng dụng AI',
-                            'Khởi nghiệp tinh gọn',
-                            'Phân tích kỹ thuật',
-                            'Manga chuyển sinh',
-                            'Lập trình Python',
-                            'Tài chính cá nhân',
-                            'Đầu tư giá trị',
-                            'Marketing thực chiến',
-                            'Cấu trúc dữ liệu',
-                            'Light Novel hot'
-                        ],
-                        timer: null,
-                        init() {
-                            this.timer = setInterval(() => {
-                                if (!this.searchQuery) {
-                                    this.placeholderIdx = (this.placeholderIdx + 1) % this.placeholders.length;
-                                }
-                            }, 3000);
-                        },
-                        currentPlaceholder() {
-                            return this.placeholderPrefix + this.placeholders[this.placeholderIdx] + '...';
-                        }
-                     }">
+                         activeSlide: 0,
+                         totalSlides: 3,
+                         timer: null,
+                         isPaused: false,
+                         init() {
+                             this.startAutoplay();
+                         },
+                         startAutoplay() {
+                             this.timer = setInterval(() => {
+                                 if (!this.isPaused) {
+                                     this.next();
+                                 }
+                             }, 4500);
+                         },
+                         stopAutoplay() {
+                             if (this.timer) clearInterval(this.timer);
+                         },
+                         next() {
+                             this.activeSlide = (this.activeSlide + 1) % this.totalSlides;
+                         },
+                         prev() {
+                             this.activeSlide = (this.activeSlide - 1 + this.totalSlides) % this.totalSlides;
+                         },
+                         goTo(index) {
+                             this.activeSlide = index;
+                         }
+                     }"
+                     @mouseenter="isPaused = true"
+                     @mouseleave="isPaused = false">
 
-                    <!-- Form Search Input chính -->
-                    <form action="{{ route('books.index') }}" method="GET" 
-                          class="relative flex items-center bg-slate-900/90 rounded-2xl border-2 border-slate-700 focus-within:border-indigo-400 focus-within:ring-4 focus-within:ring-indigo-500/25 shadow-2xl transition-all duration-200 p-1.5 sm:p-2 backdrop-blur-md">
-                        <div class="pl-3 sm:pl-4 text-slate-400 pointer-events-none shrink-0">
-                            <svg class="w-5 h-5 sm:w-6 sm:h-6 text-indigo-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
-                            </svg>
-                        </div>
-                        <input type="text" 
-                               name="search"
-                               x-model="searchQuery"
-                               :placeholder="currentPlaceholder()"
-                               autocomplete="off"
-                               class="w-full pl-3 pr-3 py-2.5 sm:py-3 bg-transparent border-0 text-white placeholder:text-slate-400 text-sm sm:text-base font-medium focus:outline-none focus:ring-0">
+                    <!-- Khung Carousel tỷ lệ chuẩn 16:9 -->
+                    <div class="relative w-full aspect-[16/9] rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200 shadow-sm bg-slate-100 group select-none">
                         
-                        <!-- Nút Xóa nhanh khi người dùng đã gõ -->
-                        <button type="button" 
-                                x-show="searchQuery && searchQuery.length > 0"
-                                x-on:click="searchQuery = ''; $el.previousElementSibling.focus()"
-                                class="p-1.5 text-slate-400 hover:text-white rounded-lg transition mr-1"
-                                title="Xóa từ khóa">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        <!-- SLIDE 1: ĐẠI HỘI SÁCH VÀ TRI THỨC -->
+                        <div x-show="activeSlide === 0"
+                             x-transition:enter="transition ease-out duration-500"
+                             x-transition:enter-start="opacity-0 scale-98"
+                             x-transition:enter-end="opacity-100 scale-100"
+                             x-transition:leave="transition ease-in duration-300 absolute inset-0"
+                             x-transition:leave-start="opacity-100 scale-100"
+                             x-transition:leave-end="opacity-0 scale-102"
+                             class="w-full h-full relative cursor-pointer"
+                             @click="window.location.href = '{{ route('books.index') }}'">
+                            <img src="{{ asset('images/banners/banner-1.jpg') }}" 
+                                 alt="Tiểu Đội 2P - Thư Viện Số 2026" 
+                                 class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-5 sm:p-7">
+                                <div class="text-white">
+                                    <span class="px-2.5 py-0.5 rounded-md bg-red-600 text-white font-black text-xs uppercase tracking-wider mb-1 inline-block">Sự kiện nổi bật</span>
+                                    <h3 class="text-base sm:text-xl font-black drop-shadow">Không Gian Tri Thức & Sáng Tạo 2026 — Tiểu Đội 2P</h3>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SLIDE 2: TỦ SÁCH CÔNG NGHỆ & AI -->
+                        <div x-show="activeSlide === 1"
+                             x-transition:enter="transition ease-out duration-500"
+                             x-transition:enter-start="opacity-0 scale-98"
+                             x-transition:enter-end="opacity-100 scale-100"
+                             x-transition:leave="transition ease-in duration-300 absolute inset-0"
+                             x-transition:leave-start="opacity-100 scale-100"
+                             x-transition:leave-end="opacity-0 scale-102"
+                             style="display: none;"
+                             class="w-full h-full relative cursor-pointer"
+                             @click="window.location.href = '{{ route('books.index', ['category_id' => 1]) }}'">
+                            <img src="{{ asset('images/banners/banner-2.jpg') }}" 
+                                 alt="Tủ Sách Công Nghệ & AI - Tiểu Đội 2P" 
+                                 class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-5 sm:p-7">
+                                <div class="text-white">
+                                    <span class="px-2.5 py-0.5 rounded-md bg-cyan-600 text-white font-black text-xs uppercase tracking-wider mb-1 inline-block">Chuyên ngành CNTT</span>
+                                    <h3 class="text-base sm:text-xl font-black drop-shadow">Làm Chủ Công Nghệ — Bứt Phá Kỷ Nguyên AI</h3>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- SLIDE 3: VĂN HỌC & MANGA ĐẶC BIỆT -->
+                        <div x-show="activeSlide === 2"
+                             x-transition:enter="transition ease-out duration-500"
+                             x-transition:enter-start="opacity-0 scale-98"
+                             x-transition:enter-end="opacity-100 scale-100"
+                             x-transition:leave="transition ease-in duration-300 absolute inset-0"
+                             x-transition:leave-start="opacity-100 scale-100"
+                             x-transition:leave-end="opacity-0 scale-102"
+                             style="display: none;"
+                             class="w-full h-full relative cursor-pointer"
+                             @click="window.location.href = '{{ route('books.index', ['category_id' => 8]) }}'">
+                            <img src="{{ asset('images/banners/banner-3.jpg') }}" 
+                                 alt="Kho Sách & Tri Thức Đa Dạng - Tiểu Đội 2P" 
+                                 class="w-full h-full object-cover">
+                            <div class="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity flex items-end p-5 sm:p-7">
+                                <div class="text-white">
+                                    <span class="px-2.5 py-0.5 rounded-md bg-amber-600 text-white font-black text-xs uppercase tracking-wider mb-1 inline-block">Tuyển tập độc quyền</span>
+                                    <h3 class="text-base sm:text-xl font-black drop-shadow">Manga, Comics & Văn Học Kinh Điển Bất Hủ</h3>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- NÚT PREV (<): NỀN TRẮNG TRÒN, NỔI BẬT Ở MÉP TRÁI -->
+                        <button type="button"
+                                @click.stop="prev()"
+                                class="absolute left-2.5 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-white text-slate-800 hover:text-red-600 shadow-lg border border-slate-200/90 flex items-center justify-center transition-all duration-200 active:scale-90 z-20 cursor-pointer"
+                                aria-label="Slide trước">
+                            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M15 19l-7-7 7-7" />
                             </svg>
                         </button>
 
-                        <!-- Nút Submit Tìm kiếm -->
-                        <button type="submit" 
-                                class="px-5 sm:px-7 py-2.5 sm:py-3 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm tracking-wide uppercase transition active:scale-[0.98] shadow-md shadow-indigo-600/30 shrink-0 flex items-center gap-1.5 cursor-pointer">
-                            <span>Tìm kiếm</span>
+                        <!-- NÚT NEXT (>): NỀN TRẮNG TRÒN, NỔI BẬT Ở MÉP PHẢI -->
+                        <button type="button"
+                                @click.stop="next()"
+                                class="absolute right-2.5 top-1/2 -translate-y-1/2 w-9 h-9 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-white text-slate-800 hover:text-red-600 shadow-lg border border-slate-200/90 flex items-center justify-center transition-all duration-200 active:scale-90 z-20 cursor-pointer"
+                                aria-label="Slide tiếp theo">
+                            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7" />
+                            </svg>
                         </button>
-                    </form>
+
+                        <!-- DẤU CHẤM PHÂN TRANG (DOT INDICATORS) -->
+                        <div class="absolute bottom-3 left-1/2 -translate-x-1/2 flex items-center gap-1.5 z-20 bg-black/40 backdrop-blur-xs px-3 py-1.5 rounded-full">
+                            <template x-for="i in totalSlides" :key="i">
+                                <button type="button"
+                                        @click.stop="goTo(i - 1)"
+                                        class="h-2 rounded-full transition-all duration-300 cursor-pointer"
+                                        :class="activeSlide === (i - 1) ? 'w-6 bg-red-500' : 'w-2 bg-white/70 hover:bg-white'"></button>
+                            </template>
+                        </div>
+                    </div>
                 </div>
+
+                <!-- CỘT PHẢI: 2 SUB-BANNERS XẾP CHỒNG (4 CỘT) -->
+                <div class="lg:col-span-4 flex flex-col justify-between gap-3.5">
+                    <!-- Sub-banner 1: Đặc quyền Hội viên VIP 0đ Cọc -->
+                    <a href="{{ route('membership.index') }}" 
+                       class="relative w-full aspect-[16/9] lg:aspect-auto lg:h-[calc(50%-7px)] rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200 shadow-sm group block bg-slate-50 transition-all duration-300 hover:shadow-md hover:border-blue-400">
+                        <img src="{{ asset('images/banners/sub-banner-1.jpg') }}" 
+                             alt="Đặc Quyền Hội Viên Scholar VIP - Tiểu Đội 2P" 
+                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                    </a>
+
+                    <!-- Sub-banner 2: Ví điện tử & Đọc sách nhận thưởng EXP -->
+                    <a href="{{ route('entertainment.index') }}" 
+                       class="relative w-full aspect-[16/9] lg:aspect-auto lg:h-[calc(50%-7px)] rounded-2xl sm:rounded-3xl overflow-hidden border border-slate-200 shadow-sm group block bg-slate-50 transition-all duration-300 hover:shadow-md hover:border-purple-400">
+                        <img src="{{ asset('images/banners/sub-banner-2.jpg') }}" 
+                             alt="Tích Lũy Điểm Thưởng & Nạp Ví Tự Động VietQR - Tiểu Đội 2P" 
+                             class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                    </a>
+                </div>
+            </div>
+
+            <!-- 2. THANH ICON LỐI TẮT NHANH CHUẨN FAHASA (8 DANH MỤC & TIỆN ÍCH NỔI BẬT) -->
+            <div class="mt-4 bg-white rounded-2xl border border-slate-200/80 shadow-xs p-3.5 sm:p-5">
+                <div class="grid grid-cols-4 sm:grid-cols-8 gap-2.5 sm:gap-4">
+                    <a href="{{ route('books.index') }}" class="group flex flex-col items-center text-center gap-2 p-2 rounded-xl hover:bg-red-50/60 transition">
+                        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-red-50 text-[#C92127] border border-red-100 flex items-center justify-center group-hover:scale-105 group-hover:bg-[#C92127] group-hover:text-white transition">
+                            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6.042A8.967 8.967 0 0 0 6 3.75c-1.052 0-2.062.18-3 .512v14.25A8.987 8.987 0 0 1 6 18c2.305 0 4.408.867 6 2.292m0-14.25a8.966 8.966 0 0 1 6-2.292c1.052 0 2.062.18 3 .512v14.25A8.987 8.987 0 0 0 18 18a8.967 8.967 0 0 0-6 2.292m0-14.25v14.25" /></svg>
+                        </div>
+                        <span class="text-[11px] sm:text-xs font-bold text-slate-700 group-hover:text-[#C92127] line-clamp-1">Tất cả sách</span>
+                    </a>
+
+                    <a href="{{ route('books.index', ['category_id' => 8]) }}" class="group flex flex-col items-center text-center gap-2 p-2 rounded-xl hover:bg-rose-50/60 transition">
+                        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-rose-50 text-rose-600 border border-rose-100 flex items-center justify-center group-hover:scale-105 group-hover:bg-rose-600 group-hover:text-white transition">
+                            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M16.862 4.487l1.687-1.688a1.875 1.875 0 112.652 2.652L10.582 16.07a4.5 4.5 0 01-1.897 1.13L6 18l.8-2.685a4.5 4.5 0 011.13-1.897l8.932-8.931z" /></svg>
+                        </div>
+                        <span class="text-[11px] sm:text-xs font-bold text-slate-700 group-hover:text-rose-600 line-clamp-1">Văn học</span>
+                    </a>
+
+                    <a href="{{ route('books.index', ['category_id' => 1]) }}" class="group flex flex-col items-center text-center gap-2 p-2 rounded-xl hover:bg-indigo-50/60 transition">
+                        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-indigo-50 text-indigo-600 border border-indigo-100 flex items-center justify-center group-hover:scale-105 group-hover:bg-indigo-600 group-hover:text-white transition">
+                            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M17.25 6.75 22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3-4.5 16.5" /></svg>
+                        </div>
+                        <span class="text-[11px] sm:text-xs font-bold text-slate-700 group-hover:text-indigo-600 line-clamp-1">CNTT &amp; AI</span>
+                    </a>
+
+                    <a href="{{ route('books.index', ['category_id' => 2]) }}" class="group flex flex-col items-center text-center gap-2 p-2 rounded-xl hover:bg-emerald-50/60 transition">
+                        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-emerald-50 text-emerald-600 border border-emerald-100 flex items-center justify-center group-hover:scale-105 group-hover:bg-emerald-600 group-hover:text-white transition">
+                            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M2.25 18 9 11.25l4.306 4.306a11.95 11.95 0 0 1 5.814-5.518l2.74-1.22m0 0-5.94-2.281m5.94 2.28-2.28 5.941" /></svg>
+                        </div>
+                        <span class="text-[11px] sm:text-xs font-bold text-slate-700 group-hover:text-emerald-600 line-clamp-1">Kinh doanh</span>
+                    </a>
+
+                    <a href="{{ route('books.index', ['category_id' => 6]) }}" class="group flex flex-col items-center text-center gap-2 p-2 rounded-xl hover:bg-purple-50/60 transition">
+                        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-purple-50 text-purple-600 border border-purple-100 flex items-center justify-center group-hover:scale-105 group-hover:bg-purple-600 group-hover:text-white transition">
+                            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M12 18v-5.25m0 0a6.01 6.01 0 0 0 1.5-.189m-1.5.189a6.01 6.01 0 0 1-1.5-.189m3.75 7.478a12.06 12.06 0 0 1-4.5 0m3.75 2.383a14.406 14.406 0 0 1-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 1 0-7.517 0c.85.493 1.509 1.333 1.509 2.316V18" /></svg>
+                        </div>
+                        <span class="text-[11px] sm:text-xs font-bold text-slate-700 group-hover:text-purple-600 line-clamp-1">Tâm lý học</span>
+                    </a>
+
+                    <a href="{{ route('books.index', ['category_id' => 4]) }}" class="group flex flex-col items-center text-center gap-2 p-2 rounded-xl hover:bg-pink-50/60 transition">
+                        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-pink-50 text-pink-600 border border-pink-100 flex items-center justify-center group-hover:scale-105 group-hover:bg-pink-600 group-hover:text-white transition">
+                            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904 9 18.75l-.813-2.846a4.5 4.5 0 0 0-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 0 0 3.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 0 0 3.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 0 0-3.09 3.09Z" /></svg>
+                        </div>
+                        <span class="text-[11px] sm:text-xs font-bold text-slate-700 group-hover:text-pink-600 line-clamp-1">Manga - Anime</span>
+                    </a>
+
+                    <a href="{{ route('books.index', ['category_id' => 13]) }}" class="group flex flex-col items-center text-center gap-2 p-2 rounded-xl hover:bg-sky-50/60 transition">
+                        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-sky-50 text-sky-600 border border-sky-100 flex items-center justify-center group-hover:scale-105 group-hover:bg-sky-600 group-hover:text-white transition">
+                            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M15.182 15.182a4.5 4.5 0 0 1-6.364 0M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0ZM9.75 9.75c0 .414-.168.75-.375.75S9 10.164 9 9.75 9.168 9 9.375 9s.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Zm5.625 0c0 .414-.168.75-.375.75s-.375-.336-.375-.75.168-.75.375-.75.375.336.375.75Zm-.375 0h.008v.015h-.008V9.75Z" /></svg>
+                        </div>
+                        <span class="text-[11px] sm:text-xs font-bold text-slate-700 group-hover:text-sky-600 line-clamp-1">Thiếu nhi</span>
+                    </a>
+
+                    <a href="{{ route('membership.index') }}" class="group flex flex-col items-center text-center gap-2 p-2 rounded-xl hover:bg-amber-50/60 transition">
+                        <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-amber-50 text-amber-600 border border-amber-100 flex items-center justify-center group-hover:scale-105 group-hover:bg-amber-500 group-hover:text-white transition">
+                            <svg class="w-5 h-5 sm:w-6 sm:h-6" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.499a.562.562 0 0 1 1.04 0l2.125 5.111a.563.563 0 0 0 .475.345l5.518.442c.499.04.701.663.321.988l-4.204 3.602a.563.563 0 0 0-.182.557l1.285 5.385a.562.562 0 0 1-.84.61l-4.725-2.885a.562.562 0 0 0-.586 0L6.982 20.54a.562.562 0 0 1-.84-.61l1.285-5.386a.562.562 0 0 0-.182-.557l-4.204-3.602a.562.562 0 0 1 .321-.988l5.518-.442a.563.563 0 0 0 .475-.345L11.48 3.5Z" /></svg>
+                        </div>
+                        <span class="text-[11px] sm:text-xs font-bold text-slate-700 group-hover:text-amber-600 line-clamp-1">Hội viên VIP</span>
+                    </a>
+                </div>
+            </div>
+
+            <!-- 4. KHỐI 4 BANNER CHUYÊN ĐỀ SÁCH NỔI BẬT (TIỂU ĐỘI 2P THƯ VIỆN SỐ) -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mt-5">
+                
+                <!-- Khung 1: Tâm lý học & Kỹ năng sống -->
+                <a href="{{ route('books.index', ['category_id' => 6]) }}" 
+                   class="rounded-2xl border-2 border-red-600 bg-gradient-to-b from-red-600 via-red-700 to-red-800 text-white p-4.5 flex flex-col justify-between group shadow-sm hover:shadow-lg transition-all duration-300 relative overflow-hidden transform hover:-translate-y-1">
+                    <div class="relative z-10">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="px-2 py-0.5 rounded bg-white text-red-700 text-[10px] font-black uppercase tracking-wider">
+                                TÂM LÝ & KỸ NĂNG
+                            </span>
+                            <span class="text-[11px] font-bold text-red-200">
+                                ƯU ĐÃI VIP
+                            </span>
+                        </div>
+                        <h4 class="font-black text-base sm:text-lg leading-tight uppercase tracking-tight text-white group-hover:text-yellow-300 transition-colors">
+                            ĐỌC THẤU CHÍNH MÌNH — YÊU TA TRỌN VẸN
+                        </h4>
+                        <p class="text-xs text-red-100 font-medium mt-1 line-clamp-1">
+                            Nghệ thuật thấu hiểu tâm lý & định hình bản thân
+                        </p>
+                    </div>
+
+                    <div class="relative z-10 mt-4 pt-3 border-t border-red-500/80 flex items-center justify-between">
+                        <span class="px-2 py-1 rounded-lg bg-yellow-400 text-slate-950 font-black text-xs uppercase">
+                            MƯỢN 30 NGÀY
+                        </span>
+                        <span class="inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider text-white group-hover:text-yellow-300 transition">
+                            <span>MƯỢN NGAY</span>
+                            <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
+                        </span>
+                    </div>
+
+                    <!-- Quầng sáng hiệu ứng -->
+                    <div class="absolute -right-8 -bottom-8 w-28 h-28 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
+                </a>
+
+                <!-- Khung 2: Ngoại ngữ & Du học -->
+                <a href="{{ route('books.index', ['category_id' => 5]) }}" 
+                   class="rounded-2xl border-2 border-cyan-600 bg-gradient-to-b from-teal-600 via-cyan-700 to-teal-800 text-white p-4.5 flex flex-col justify-between group shadow-sm hover:shadow-lg transition-all duration-300 relative overflow-hidden transform hover:-translate-y-1">
+                    <div class="relative z-10">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="px-2 py-0.5 rounded bg-white text-teal-800 text-[10px] font-black uppercase tracking-wider">
+                                NGOẠI NGỮ & DU HỌC
+                            </span>
+                            <span class="text-[11px] font-bold text-teal-200">
+                                HOT NHẤT TUẦN
+                            </span>
+                        </div>
+                        <h4 class="font-black text-base sm:text-lg leading-tight uppercase tracking-tight text-white group-hover:text-yellow-300 transition-colors">
+                            MỞ KHÓA NGÔN NGỮ — MỞ KHÓA THẾ GIỚI
+                        </h4>
+                        <p class="text-xs text-teal-100 font-medium mt-1 line-clamp-1">
+                            IELTS, TOEIC, HSK, Giao tiếp quốc tế
+                        </p>
+                    </div>
+
+                    <div class="relative z-10 mt-4 pt-3 border-t border-teal-500/80 flex items-center justify-between">
+                        <span class="px-2 py-1 rounded-lg bg-cyan-300 text-slate-950 font-black text-xs uppercase">
+                            BẢN MỚI 2026
+                        </span>
+                        <span class="inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider text-white group-hover:text-yellow-300 transition">
+                            <span>MƯỢN NGAY</span>
+                            <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
+                        </span>
+                    </div>
+
+                    <div class="absolute -right-8 -bottom-8 w-28 h-28 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
+                </a>
+
+                <!-- Khung 3: Công nghệ & Trí tuệ nhân tạo -->
+                <a href="{{ route('books.index', ['category_id' => 1]) }}" 
+                   class="rounded-2xl border-2 border-red-700 bg-gradient-to-b from-red-700 via-rose-800 to-red-900 text-white p-4.5 flex flex-col justify-between group shadow-sm hover:shadow-lg transition-all duration-300 relative overflow-hidden transform hover:-translate-y-1">
+                    <div class="relative z-10">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="px-2 py-0.5 rounded bg-white text-red-800 text-[10px] font-black uppercase tracking-wider">
+                                CNTT & CÔNG NGHỆ AI
+                            </span>
+                            <span class="text-[11px] font-bold text-rose-200">
+                                ĐỘC QUYỀN 2P
+                            </span>
+                        </div>
+                        <h4 class="font-black text-base sm:text-lg leading-tight uppercase tracking-tight text-white group-hover:text-yellow-300 transition-colors">
+                            LÀM CHỦ CÔNG NGHỆ — BỨT PHÁ TƯƠNG LAI
+                        </h4>
+                        <p class="text-xs text-rose-100 font-medium mt-1 line-clamp-1">
+                            Lập trình, An ninh mạng, Khoa học dữ liệu
+                        </p>
+                    </div>
+
+                    <div class="relative z-10 mt-4 pt-3 border-t border-rose-600/80 flex items-center justify-between">
+                        <span class="px-2 py-1 rounded-lg bg-yellow-400 text-slate-950 font-black text-xs uppercase">
+                            GIẢM 50% PHÍ
+                        </span>
+                        <span class="inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider text-white group-hover:text-yellow-300 transition">
+                            <span>MƯỢN NGAY</span>
+                            <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
+                        </span>
+                    </div>
+
+                    <div class="absolute -right-8 -bottom-8 w-28 h-28 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
+                </a>
+
+                <!-- Khung 4: Văn học & Bách khoa tri thức -->
+                <a href="{{ route('books.index', ['category_id' => 8]) }}" 
+                   class="rounded-2xl border-2 border-indigo-700 bg-gradient-to-b from-blue-700 via-indigo-800 to-slate-900 text-white p-4.5 flex flex-col justify-between group shadow-sm hover:shadow-lg transition-all duration-300 relative overflow-hidden transform hover:-translate-y-1">
+                    <div class="relative z-10">
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="px-2 py-0.5 rounded bg-white text-indigo-900 text-[10px] font-black uppercase tracking-wider">
+                                VĂN HỌC & BÁCH KHOA
+                            </span>
+                            <span class="text-[11px] font-bold text-indigo-200">
+                                KINH ĐIỂN
+                            </span>
+                        </div>
+                        <h4 class="font-black text-base sm:text-lg leading-tight uppercase tracking-tight text-white group-hover:text-yellow-300 transition-colors">
+                            TỦ SÁCH KIẾN THỨC BÁCH KHOA TOÀN THƯ
+                        </h4>
+                        <p class="text-xs text-indigo-100 font-medium mt-1 line-clamp-1">
+                            Những tác phẩm sống mãi cùng thời gian
+                        </p>
+                    </div>
+
+                    <div class="relative z-10 mt-4 pt-3 border-t border-indigo-600/80 flex items-center justify-between">
+                        <span class="px-2 py-1 rounded-lg bg-yellow-400 text-slate-950 font-black text-xs uppercase">
+                            ẤN BẢN ĐẶC BIỆT
+                        </span>
+                        <span class="inline-flex items-center gap-1 text-xs font-black uppercase tracking-wider text-white group-hover:text-yellow-300 transition">
+                            <span>MƯỢN NGAY</span>
+                            <span class="group-hover:translate-x-1 transition-transform">&rarr;</span>
+                        </span>
+                    </div>
+
+                    <div class="absolute -right-8 -bottom-8 w-28 h-28 bg-white/10 rounded-full blur-xl pointer-events-none"></div>
+                </a>
 
             </div>
+
         </div>
     </section>
 
@@ -560,30 +752,34 @@
     </section>
 
     <!-- ========================================================================= -->
-    <!-- 4. KHO SÁCH NỔI BẬT & ẢNH BÌA THẬT CHẤT LƯỢNG CAO                        -->
+    <!-- 4. KHO SÁCH NỔI BẬT & ẢNH BÌA THẬT CHẤT LƯỢNG CAO (CHUẨN CARD FAHASA)     -->
     <!-- ========================================================================= -->
-    <section id="books-section" class="py-16 sm:py-20 relative">
+    <section id="books-section" class="py-6 sm:py-8 relative">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="bg-white rounded-2xl border border-slate-200/80 shadow-xs p-5 sm:p-7">
             
-            <!-- Tiêu Đề Section Chuẩn Hóa -->
-            <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 pb-4 border-b border-slate-200/80">
-                <div>
-                    <div class="inline-flex items-center gap-2 text-xs font-semibold text-indigo-600 uppercase tracking-wider mb-1.5">
-                        <span class="w-1.5 h-1.5 rounded-full bg-indigo-600"></span>
-                        DANH MỤC TUYỂN CHỌN
+            <!-- Tiêu Đề Section Chuẩn Fahasa -->
+            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6 pb-4 border-b border-slate-100">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-[#C92127] text-white flex items-center justify-center shadow-xs shrink-0">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                        </svg>
                     </div>
-                    <h2 class="text-2xl sm:text-3xl font-bold text-slate-900 tracking-tight">
-                        Kho Sách Nổi Bật & Mới Cập Nhật
-                    </h2>
-                    <p class="mt-1.5 text-sm text-slate-500">
-                        Tuyển tập kiệt tác văn học kinh điển, tâm lý phát triển, khoa học vũ trụ, lịch sử triết học, kinh tế khởi nghiệp và công nghệ AI.
-                    </p>
+                    <div>
+                        <h2 class="text-lg sm:text-xl font-extrabold text-slate-900 tracking-tight uppercase">
+                            Xu Hướng Đọc Sách &amp; Mới Cập Nhật
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">
+                            Tuyển tập {{ $totalBooks }} đầu sách mới nhất sẵn sàng cho mượn
+                        </p>
+                    </div>
                 </div>
 
-                <div class="mt-4 md:mt-0">
+                <div>
                     <a href="{{ route('books.index') }}" 
-                       class="inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-indigo-600 hover:text-indigo-700 transition">
-                        <span>Xem toàn bộ {{ $totalBooks }} đầu sách tinh hoa</span>
+                       class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl border border-[#C92127]/30 text-xs sm:text-sm font-bold text-[#C92127] hover:bg-[#C92127] hover:text-white transition">
+                        <span>Xem tất cả {{ $totalBooks }} cuốn</span>
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 8l4 4m0 0l-4 4m4-4H3" />
                         </svg>
@@ -592,7 +788,7 @@
             </div>
 
             <!-- Lưới Sách 4 Cột Chuẩn Tỉ Lệ Bìa Sách, Độ Cao Đồng Nhất -->
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-stretch">
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 items-stretch">
                 @forelse($featuredBooks as $book)
                     <x-book-card :book="$book" />
                 @empty
@@ -603,16 +799,17 @@
             </div>
 
             <!-- Banner Điều Hướng Vào Trang Tra Cứu Đầy Đủ -->
-            <div class="mt-12 text-center">
+            <div class="mt-8 text-center">
                 <a href="{{ route('books.index') }}" 
-                   class="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-sm font-semibold text-indigo-600 hover:text-indigo-700 transition shadow-xs">
-                    <svg class="w-4 h-4 text-indigo-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                   class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl bg-white hover:bg-red-50 border border-[#C92127] text-sm font-bold text-[#C92127] transition shadow-2xs">
+                    <span>Xem thêm toàn bộ kho sách</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                     </svg>
-                    <span>Truy cập danh mục đầy đủ và bộ lọc nâng cao</span>
                 </a>
             </div>
 
+            </div>
         </div>
     </section>
 
@@ -747,9 +944,9 @@
                     Phân loại chuẩn mực giúp bạn dễ dàng tiếp cận nguồn tri thức đúng theo nhu cầu học tập, tra cứu và nghiên cứu chuyên sâu.
                 </p>
                 <div class="mt-4 flex flex-wrap items-center justify-center gap-3 text-xs font-medium text-slate-500">
-                    <span class="inline-flex items-center gap-1.5"><span class="text-indigo-600 font-bold">8</span> Chuyên ngành trọng điểm</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="text-[#C92127] font-bold">{{ $categories->count() }}</span> Chuyên ngành trọng điểm</span>
                     <span class="text-slate-300">•</span>
-                    <span class="inline-flex items-center gap-1.5"><span class="text-emerald-600 font-bold">400+</span> Đầu sách chuẩn hóa</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="text-emerald-600 font-bold">{{ $totalBooks }}+</span> Đầu sách chuẩn hóa</span>
                     <span class="text-slate-300">•</span>
                     <span class="inline-flex items-center gap-1.5">⚡ Tra cứu & Mượn tức thì</span>
                 </div>
@@ -831,8 +1028,8 @@
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
                     </svg>
                     <span>Truy Cập Toàn Bộ Danh Mục & Bộ Lọc Nâng Cao</span>
-                    <span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-600 font-mono text-xs font-semibold">
-                        400+ cuốn
+                    <span class="px-2 py-0.5 rounded-full bg-red-50 text-[#C92127] font-mono text-xs font-semibold">
+                        {{ $totalBooks }} cuốn
                     </span>
                     <svg class="w-4 h-4 text-slate-400 group-hover:text-indigo-600 group-hover:translate-x-1 transition-all" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />

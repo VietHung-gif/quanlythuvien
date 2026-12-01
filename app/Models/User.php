@@ -156,6 +156,14 @@ class User extends Authenticatable
     }
 
     /**
+     * Số ngày được phép gia hạn sách tối đa mỗi lần: 30 ngày cho Scholar VIP, 7 ngày cho Standard
+     */
+    public function maxRenewalDays(): int
+    {
+        return $this->isVip() ? 30 : 7;
+    }
+
+    /**
      * Hệ số nhân EXP thưởng: x2 EXP cho VIP, x1 cho Standard
      */
     public function expMultiplier(): int

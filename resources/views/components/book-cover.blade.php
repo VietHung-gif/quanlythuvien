@@ -146,9 +146,13 @@
     
     $resolvedCoverUrl = null;
     if ($hasRealCover) {
-        $resolvedCoverUrl = \Illuminate\Support\Str::startsWith($rawCover, ['http://', 'https://'])
-            ? $rawCover
-            : asset('storage/' . ltrim($rawCover, '/'));
+        if (is_object($bookObj) && method_exists($bookObj, 'getCoverUrlAttribute')) {
+            $resolvedCoverUrl = $bookObj->cover_url;
+        } elseif (\Illuminate\Support\Str::startsWith($rawCover, ['http://', 'https://'])) {
+            $resolvedCoverUrl = \App\Models\Book::normalizeExternalCoverUrl($rawCover);
+        } else {
+            $resolvedCoverUrl = asset('storage/' . ltrim($rawCover, '/'));
+        }
     }
 @endphp
 
@@ -249,13 +253,14 @@
     <div {{ $attributes->merge(['class' => 'relative aspect-[3/4] w-full h-full overflow-hidden rounded-xl border border-slate-200/80 bg-slate-100 shadow-sm hover:shadow-xl transition-all duration-300 ' . $class]) }}>
         
         @if($resolvedCoverUrl)
-            <!-- ẢNH BÌA THỰC TẾ (TỰ ĐỘNG CHỌN URL HTTP HOẶC FILE LOCAL STORAGE) -->
+            <!-- ẢNH BÌA THỰC TẾ (TỰ ĐỘNG KIỂM TRA ĐỘ PHÂN GIẢI & CHUYỂN SANG BÌA VECTOR NẾU ẢNH QUÁ NHỎ/MỜ) -->
             <img src="{{ $resolvedCoverUrl }}"
                  alt="{{ $title }}"
-                 class="w-full h-full object-cover transition-transform duration-300 {{ $imgClass }}"
-                 style="transform: translateZ(0); backface-visibility: hidden;"
+                 class="w-full h-full max-w-full max-h-full object-cover rounded-xl shadow-sm transition-transform duration-300 {{ $imgClass }}"
+                 style="image-rendering: -webkit-optimize-contrast; transform: translateZ(0); backface-visibility: hidden;"
                  loading="lazy"
-                 onerror="this.classList.add('hidden'); this.nextElementSibling.classList.remove('hidden');" />
+                 onload="if ((this.naturalWidth > 0 && this.naturalWidth < 250) || (this.naturalHeight > 0 && this.naturalHeight < 350)) { this.classList.add('hidden'); if (this.nextElementSibling) { this.nextElementSibling.classList.remove('hidden'); } }"
+                 onerror="this.classList.add('hidden'); if (this.nextElementSibling) { this.nextElementSibling.classList.remove('hidden'); }" />
         @endif
 
         <!-- LỚP VECTOR COVER NGHỆ THUẬT (HIỂN THỊ KHI CHƯA CÓ ẢNH HOẶC KHI LINK ẢNH BỊ LỖI) -->

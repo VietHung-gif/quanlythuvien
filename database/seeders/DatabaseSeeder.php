@@ -212,8 +212,9 @@ class DatabaseSeeder extends Seeder
         $this->call(UpdateBookAuthorsAndDescriptionsSeeder::class);
         $this->call(ExpandTo400BooksSeeder::class);
         $this->call(UpdateAllBookCoversSeeder::class);
+        $this->call(BookSeeder::class);
 
-        $this->command->info('HOÀN TẤT! 400 cuốn sách tinh hoa và 3.618 bản sách đã sẵn sàng trên thư viện!');
+        $this->command->info('HOÀN TẤT! Toàn bộ sách tinh hoa và dữ liệu Google Books API đã sẵn sàng trên thư viện!');
     }
 
     /**

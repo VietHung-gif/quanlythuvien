@@ -315,12 +315,12 @@
                                 <button type="button" 
                                         @click="openUpgradeModal('monthly')"
                                         class="py-3.5 px-3 rounded-2xl bg-indigo-600 hover:bg-indigo-700 active:scale-98 text-white font-black text-xs uppercase tracking-wider text-center transition shadow-sm cursor-pointer">
-                                    Nâng Cấp Gói Tháng (49k)
+                                    {{ Auth::user()->isVip() ? 'Gia Hạn Gói Tháng (49k)' : 'Nâng Cấp Gói Tháng (49k)' }}
                                 </button>
                                 <button type="button" 
                                         @click="openUpgradeModal('term')"
                                         class="py-3.5 px-3 rounded-2xl bg-purple-600 hover:bg-purple-700 active:scale-98 text-white font-black text-xs uppercase tracking-wider text-center transition shadow-sm cursor-pointer">
-                                    Nâng Cấp Gói Kỳ (129k)
+                                    {{ Auth::user()->isVip() ? 'Gia Hạn Gói Kỳ (129k)' : 'Nâng Cấp Gói Kỳ (129k)' }}
                                 </button>
                             </div>
                             <p class="text-center text-[11px] text-slate-400">
@@ -375,7 +375,7 @@
                 <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
             </div>
             <div class="flex-1">
-                <p class="font-bold text-sm text-emerald-950">Nâng cấp VIP thành công!</p>
+                <p class="font-bold text-sm text-emerald-950">{{ Auth::check() && Auth::user()->isVip() ? 'Gia hạn VIP thành công!' : 'Nâng cấp VIP thành công!' }}</p>
                 <p id="toast-success-message" class="text-xs text-emerald-700 mt-0.5 leading-relaxed"></p>
             </div>
         </div>
@@ -411,7 +411,7 @@
                                 <svg class="w-5 h-5 text-amber-500 fill-current" viewBox="0 0 24 24"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/></svg>
                             </div>
                             <div>
-                                <h3 class="text-base font-black text-slate-900 uppercase">XÁC NHẬN NÂNG CẤP VIP</h3>
+                                <h3 class="text-base font-black text-slate-900 uppercase">{{ Auth::check() && Auth::user()->isVip() ? 'XÁC NHẬN GIA HẠN VIP' : 'XÁC NHẬN NÂNG CẤP VIP' }}</h3>
                                 <p class="text-[11px] text-slate-500 font-medium" x-text="selectedPlanTitle"></p>
                             </div>
                         </div>

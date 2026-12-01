@@ -6,6 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <title>{{ config('app.name', 'TIỂU ĐỘI 2P') }} - Cổng Xác Thực</title>
+        <link rel="icon" type="image/png" href="{{ asset('images/logo-2p.png') }}">
 
         <!-- Google Fonts: Montserrat (Heavy/Black), Inter & Be Vietnam Pro -->
         <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -97,12 +98,12 @@
             <!-- Logo Modern Minimalist Light -->
             <div class="mb-6 text-center">
                 <a href="{{ url('/') }}" class="inline-flex flex-col items-center gap-2 group">
-                    <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-3xl bg-black border border-slate-800 p-1.5 flex items-center justify-center shadow-lg overflow-hidden shrink-0 group-hover:scale-108 group-hover:border-blue-500 group-hover:shadow-[0_0_30px_rgba(37,99,235,0.5)] transition-all duration-300 ring-1 ring-white/10">
+                    <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-3xl bg-white border border-slate-200/90 shadow-md p-1 flex items-center justify-center overflow-hidden shrink-0 group-hover:scale-108 group-hover:border-red-500/80 group-hover:shadow-[0_4px_24px_rgba(225,29,72,0.25)] transition-all duration-300 ring-1 ring-slate-100">
                         <img src="{{ asset('images/logo-2p.png') }}" alt="Logo Tiểu Đội 2P" class="w-full h-full object-contain rounded-2xl select-none transform group-hover:scale-110 transition-transform duration-500">
                     </div>
                     <div class="font-montserrat font-black uppercase tracking-normal text-2xl sm:text-3xl mt-1 flex items-center leading-snug py-0.5">
-                        <span class="text-slate-900 group-hover:text-blue-600 transition-colors">TIỂU ĐỘI</span>
-                        <span class="ml-1.5 text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-500 font-black inline-block pr-1.5 drop-shadow-[0_0_12px_rgba(37,99,235,0.3)]">2P</span>
+                        <span class="text-slate-900 group-hover:text-red-600 transition-colors">TIỂU ĐỘI</span>
+                        <span class="ml-1.5 text-transparent bg-clip-text bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 font-black inline-block pr-1.5 drop-shadow-[0_0_12px_rgba(225,29,72,0.3)]">2P</span>
                     </div>
                     <span class="font-inter text-[10px] sm:text-[11px] font-bold tracking-[0.22em] text-slate-400 uppercase">
                         HỆ THỐNG QUẢN LÝ THƯ VIỆN SỐ
@@ -115,10 +116,9 @@
                 {{ $slot }}
             </div>
 
-            <!-- Bản quyền & Đội ngũ phát triển -->
+            <!-- Bản quyền -->
             <div class="mt-8 text-center text-xs text-slate-400 font-mono">
                 <p>&copy; 2026 <span class="text-slate-700 font-semibold">TIỂU ĐỘI 2P</span> - Hệ thống Quản lý Thư viện Số</p>
-                <p class="text-[11px] text-slate-400 mt-1 leading-relaxed max-w-md mx-auto">Core Developers: <span class="text-indigo-600 font-medium whitespace-nowrap">Nguyễn Hữu Việt Hưng</span>, <span class="text-slate-600 font-medium whitespace-nowrap">Ngô Hào Đào Sang</span>, <span class="text-slate-600 font-medium whitespace-nowrap">Phạm Hồ Nguyên Khang</span> & <span class="text-slate-600 font-medium whitespace-nowrap">Phạm Nguyễn Minh Hiếu</span></p>
             </div>
         </div>
     </body>

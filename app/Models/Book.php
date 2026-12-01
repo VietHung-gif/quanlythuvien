@@ -148,13 +148,29 @@ class Book extends Model
     }
 
     /**
-     * Lấy URL ảnh bìa sách (Tầng 1 nếu có, Tầng 2 cục bộ nếu chưa có ảnh)
+     * Chuẩn hóa URL ảnh bìa ngoài (Google Books -> https://, bỏ edge=curl, ép zoom=1).
+     */
+    public static function normalizeExternalCoverUrl(string $url): string
+    {
+        $normalized = str_replace('http://', 'https://', trim($url));
+
+        if (str_contains($normalized, 'books.google.') && ! str_contains($normalized, 'wsrv.nl')) {
+            $normalized = str_replace(['&edge=curl', '?edge=curl&', '?edge=curl'], ['', '?', ''], $normalized);
+            $normalized = preg_replace('/zoom=\d+/', 'zoom=1', $normalized) ?? $normalized;
+        }
+
+        return $normalized;
+    }
+
+    /**
+     * Lấy URL ảnh bìa sách (Tầng 1 nếu có, Tầng 2 cục bộ nếu chưa có ảnh).
+     * Tự động nâng cấp link Google Books và hỗ trợ link nội bộ storage.
      */
     public function getCoverUrlAttribute(): string
     {
         if (! empty($this->cover_image) && ! str_contains($this->cover_image, 'placehold.co')) {
             if (str_starts_with($this->cover_image, 'http://') || str_starts_with($this->cover_image, 'https://')) {
-                return $this->cover_image;
+                return self::normalizeExternalCoverUrl($this->cover_image);
             }
 
             return asset('storage/'.ltrim($this->cover_image, '/'));

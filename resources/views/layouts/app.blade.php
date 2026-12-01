@@ -6,6 +6,7 @@
         <meta name="csrf-token" content="{{ csrf_token() }}">
 
         <title>{{ config('app.name', 'TIỂU ĐỘI 2P') }} - Hệ Thống Quản Lý Thư Viện</title>
+        <link rel="icon" type="image/png" href="{{ asset('images/logo-2p.png') }}">
 
         <!-- Google Fonts: Montserrat (Heavy/Black), Inter & Be Vietnam Pro -->
         <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -73,8 +74,12 @@
             @vite(['resources/css/app.css', 'resources/js/app.js'])
         @endif
 
-        <!-- Alpine.js CDN -->
-        <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+        <!-- Alpine.js (Local bundle with CDN fallback) -->
+        @if (file_exists(public_path('js/alpine.min.js')))
+            <script defer src="{{ asset('js/alpine.min.js') }}"></script>
+        @else
+            <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+        @endif
 
         <style>
             [x-cloak] { display: none !important; }

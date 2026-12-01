@@ -104,7 +104,7 @@
                         </div>
                         <div>
                             <div class="font-black text-lg sm:text-xl text-purple-950 leading-tight">
-                                HỆ THỐNG CÓ <span class="text-purple-800 underline font-mono">{{ $totalRenewalPending }}</span> YÊU CẦU GIA HẠN SÁCH (+7 NGÀY) ĐANG CHỜ DUYỆT!
+                                HỆ THỐNG CÓ <span class="text-purple-800 underline font-mono">{{ $totalRenewalPending }}</span> YÊU CẦU GIA HẠN SÁCH ĐANG CHỜ DUYỆT!
                             </div>
                             <div class="text-sm font-bold text-purple-900 mt-1">
                                 Độc giả đã chủ động gửi yêu cầu gia hạn trực tuyến. Vui lòng xem xét và duyệt hạn trả mới cho bạn đọc.
@@ -351,8 +351,9 @@
                         
                         // Tính phần trăm tiến trình thời gian mượn sách
                         $progressPercent = 0;
+                        $borrowDaysCount = ($borrowDate && $dueDate) ? max(1, $borrowDate->diffInDays($dueDate)) : ($borrow->renewal_days ?: 14);
                         if ($borrowDate && $dueDate) {
-                            $totalLoanDuration = max(1, $borrowDate->diffInDays($dueDate));
+                            $totalLoanDuration = $borrowDaysCount;
                             if ($borrow->status === 'returned' && $borrow->return_date) {
                                 $progressPercent = 100;
                             } elseif ($isOverdue) {
@@ -457,9 +458,9 @@
                                         <span>ĐÃ TỪ CHỐI</span>
                                     </span>
                                 @elseif($borrow->status === 'borrowing' && $borrow->renewal_status === 'pending')
-                                    <span class="px-4 py-2 rounded-2xl text-xs sm:text-sm font-black uppercase tracking-wider bg-purple-100 text-purple-950 border-2 border-purple-400 inline-flex items-center gap-2 shadow-2xs animate-pulse">
-                                        <span class="w-2.5 h-2.5 rounded-full bg-purple-600 animate-ping"></span>
-                                        <span>YÊU CẦU GIA HẠN (+7 NGÀY) CHỜ DUYỆT</span>
+                                    <span class="px-4 py-2 rounded-2xl text-xs sm:text-sm font-black uppercase tracking-wider {{ $isOverdue ? 'bg-amber-100 text-amber-950 border-2 border-amber-500' : 'bg-purple-100 text-purple-950 border-2 border-purple-400' }} inline-flex items-center gap-2 shadow-2xs animate-pulse">
+                                        <span class="w-2.5 h-2.5 rounded-full {{ $isOverdue ? 'bg-amber-600' : 'bg-purple-600' }} animate-ping"></span>
+                                        <span>{{ $isOverdue ? "SÁCH HẾT HẠN (QUÁ {$overdueDays} NGÀY) — XIN GIA HẠN (+".($borrow->renewal_days ?? 7)."N) CHỜ DUYỆT" : 'YÊU CẦU GIA HẠN (+'.($borrow->renewal_days ?? 7).' NGÀY) CHỜ DUYỆT' }}</span>
                                     </span>
                                 @elseif($isOverdue)
                                     <span class="px-4 py-2 rounded-2xl text-xs sm:text-sm font-black uppercase tracking-wider bg-rose-100 text-rose-950 border-2 border-rose-500 inline-flex items-center gap-2 shadow-2xs animate-pulse">
@@ -516,15 +517,29 @@
                                             @endif
                                         </div>
 
-                                        <div class="text-xs font-black text-blue-900 flex items-center gap-2 pt-0.5">
-                                            <span>Số lượng mượn:</span>
-                                            <span class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-950 font-black">{{ $borrow->quantity ?? 1 }} cuốn</span>
+                                        <div class="flex flex-wrap items-center gap-2 pt-1">
+                                            <div class="text-xs font-black text-blue-900 flex items-center gap-1.5">
+                                                <span class="text-slate-600 font-bold">Số lượng:</span>
+                                                <span class="px-2.5 py-0.5 rounded-lg bg-blue-100 text-blue-950 font-black">{{ $borrow->quantity ?? 1 }} cuốn</span>
+                                            </div>
+
+                                            <!-- SỐ NGÀY MƯỢN CỦA ĐỘC GIẢ -->
+                                            <div class="text-xs font-black flex items-center gap-1.5">
+                                                <span class="text-slate-600 font-bold">Số ngày mượn:</span>
+                                                <span class="px-2.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-950 font-black inline-flex items-center gap-1 shadow-2xs">
+                                                    <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                                    </svg>
+                                                    <span>{{ $borrowDaysCount }} ngày</span>
+                                                </span>
+                                            </div>
+
                                             @if($hasRenewed)
                                                 <span class="px-2 py-0.5 rounded-md bg-purple-100 text-purple-900 border border-purple-200 text-[11px] font-bold inline-flex items-center gap-1">
                                                     <svg class="w-3 h-3 text-purple-700" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
                                                     </svg>
-                                                    <span>Đã gia hạn 1 lần (+7 ngày)</span>
+                                                    <span>Đã gia hạn 1 lần (+{{ $borrow->renewal_days ?? 7 }} ngày)</span>
                                                 </span>
                                             @endif
                                         </div>
@@ -600,18 +615,28 @@
                                     </div>
                                 </div>
 
-                                <!-- GHI CHÚ NẾU CÓ -->
-                                @if($borrow->notes)
-                                    <div class="p-3 bg-slate-50 border-2 border-slate-200 rounded-2xl text-xs text-slate-700 font-medium whitespace-pre-line">
-                                        <div class="flex items-center gap-1.5 font-black text-slate-900 mb-1">
-                                            <svg class="w-3.5 h-3.5 text-slate-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+                                <!-- GHI CHÚ MƯỢN CỦA ĐỘC GIẢ -->
+                                <div class="p-3.5 bg-amber-50/70 border-2 border-amber-200/80 rounded-2xl text-xs space-y-2">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center gap-1.5 font-black text-amber-950 uppercase tracking-wider text-[11px]">
+                                            <svg class="w-4 h-4 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/>
                                             </svg>
-                                            <span>Nhật ký phiếu:</span>
+                                            <span>Ghi chú mượn của độc giả</span>
                                         </div>
-                                        {{ $borrow->notes }}
+                                        <span class="text-[10px] font-bold px-2 py-0.5 rounded-full {{ $borrow->notes ? 'bg-amber-200/80 text-amber-900' : 'bg-slate-200 text-slate-600' }}">
+                                            {{ $borrow->notes ? 'Có ghi chú' : 'Không có ghi chú' }}
+                                        </span>
                                     </div>
-                                @endif
+
+                                    <div class="p-2.5 bg-white rounded-xl border border-amber-200/70 text-slate-700 font-medium whitespace-pre-line leading-relaxed shadow-2xs">
+                                        @if($borrow->notes)
+                                            {{ $borrow->notes }}
+                                        @else
+                                            <span class="text-slate-400 italic">Độc giả không để lại ghi chú khi lập phiếu mượn.</span>
+                                        @endif
+                                    </div>
+                                </div>
                             </div>
 
                             <!-- CỘT 2: THANH TIẾN TRÌNH THỜI HẠN (LOAN TIMELINE BAR) & PHÍ PHẠT (5 CỘT) -->
@@ -632,10 +657,21 @@
                                              style="width: {{ $progressPercent }}%"></div>
                                     </div>
 
-                                    <!-- 2 ĐẦU MỐC THỜI GIAN CỦA TIMELINE -->
-                                    <div class="flex items-center justify-between text-[11px] font-mono text-slate-600 pt-0.5">
+                                    <!-- 2 ĐẦU MỐC THỜI GIAN CỦA TIMELINE & SỐ NGÀY MƯỢN -->
+                                    <div class="flex items-center justify-between text-[11px] font-mono text-slate-600 pt-1 border-t border-slate-200/80">
                                         <div>
-                                            <span class="text-slate-400 block text-[10px] uppercase font-bo                                <!-- THÔNG TIN TRẢ THỰC TẾ (NẾU ĐÃ TRẢ) -->
+                                            <span class="text-slate-400 block text-[10px] uppercase font-bold">Ngày mượn</span>
+                                            <span class="font-bold text-slate-800">{{ $borrow->borrow_date ? $borrow->borrow_date->format('d/m/Y') : '—' }}</span>
+                                        </div>
+                                        <div class="text-center px-2 py-0.5 rounded-lg bg-indigo-50 border border-indigo-200 text-indigo-900 font-bold text-[11px]">
+                                            {{ $borrowDaysCount }} ngày mượn
+                                        </div>
+                                        <div class="text-right">
+                                            <span class="text-slate-400 block text-[10px] uppercase font-bold">Hạn trả</span>
+                                            <span class="font-bold {{ $isOverdue ? 'text-rose-600' : 'text-slate-800' }}">{{ $borrow->due_date ? $borrow->due_date->format('d/m/Y') : '—' }}</span>
+                                        </div>
+                                    </div>
+                                </div>                                <!-- THÔNG TIN TRẢ THỰC TẾ (NẾU ĐÃ TRẢ) -->
                                 @if($borrow->status === 'returned')
                                     <div class="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-emerald-950 font-bold flex items-center justify-between">
                                         <div class="flex items-center gap-1.5">
@@ -710,19 +746,23 @@
                                 
                                 <!-- 1. HÀNH ĐỘNG CHO TRẠNG THÁI CHỜ DUYỆT (PENDING) -->
                                 @if($borrow->status === 'pending')
-                                    <form action="{{ route('borrows.approve', $borrow->id) }}" 
-                                          method="POST" 
-                                          class="inline-block"
-                                          @submit.prevent="handleApprove($event, {{ $borrow->id }}, '{{ addslashes($borrow->book->title) }}', '{{ addslashes($borrow->borrower_name) }}')">
-                                        @csrf
-                                        <button type="submit"
-                                                class="h-12 px-6 rounded-2xl text-xs font-black uppercase tracking-wider text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition cursor-pointer flex items-center gap-2 active:scale-95">
-                                            <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                                            </svg>
-                                            <span>DUYỆT MƯỢN</span>
-                                        </button>
-                                    </form>
+                                    <button type="button"
+                                            @click="openApproveFromButton($el, 'borrow')"
+                                            data-url="{{ route('borrows.approve', $borrow->id) }}"
+                                            data-id="{{ $borrow->id }}"
+                                            data-title="{{ $borrow->book ? $borrow->book->title : '' }}"
+                                            data-name="{{ $borrow->borrower_name }}"
+                                            data-code="{{ $borrow->borrow_code ?? ('#PKM' . str_pad($borrow->id, 4, '0', STR_PAD_LEFT)) }}"
+                                            data-vip="{{ ($borrow->user && $borrow->user->isVip()) ? '1' : '0' }}"
+                                            data-renewal-days="{{ $borrowDaysCount }}"
+                                            data-loan-days="{{ $borrowDaysCount }}"
+                                            data-notes="{{ $borrow->notes ?? '' }}"
+                                            class="h-12 px-6 rounded-2xl text-xs font-black uppercase tracking-wider text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm hover:shadow transition cursor-pointer flex items-center gap-2 active:scale-95">
+                                        <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                        </svg>
+                                        <span>DUYỆT MƯỢN</span>
+                                    </button>
 
                                     <button type="button"
                                             @click="openRejectModal('{{ route('borrows.reject', $borrow->id) }}', '{{ addslashes($borrow->book->title) }}', '{{ addslashes($borrow->borrower_name) }}', {{ $borrow->id }})"
@@ -739,42 +779,41 @@
                                     <!-- NẾU CÓ YÊU CẦU GIA HẠN ĐANG CHỜ DUYỆT (pending) -->
                                     @if($borrow->renewal_status === 'pending')
                                         <!-- Nút xanh: [ĐỒNG Ý GIA HẠN] -->
-                                        <form action="{{ route('admin.borrows.approve-renewal', $borrow->id) }}" 
-                                              method="POST" 
-                                              class="inline-block"
-                                              @submit.prevent="handleApproveRenewal($event, {{ $borrow->id }}, '{{ addslashes($borrow->book->title) }}', '{{ addslashes($borrow->borrower_name) }}')">
-                                            @csrf
-                                            <button type="submit"
-                                                    class="h-12 px-5 rounded-2xl text-xs font-black uppercase tracking-wider text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm transition cursor-pointer flex items-center gap-2 active:scale-95"
-                                                    title="Đồng ý gia hạn thêm 7 ngày (Thưởng +15 EXP cho độc giả)">
-                                                <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
-                                                </svg>
-                                                <span>ĐỒNG Ý GIA HẠN</span>
-                                            </button>
-                                        </form>
+                                        <button type="button"
+                                                @click="openApproveFromButton($el, 'renewal')"
+                                                data-url="{{ route('admin.borrows.approve-renewal', $borrow->id) }}"
+                                                data-id="{{ $borrow->id }}"
+                                                data-title="{{ $borrow->book ? $borrow->book->title : '' }}"
+                                                data-name="{{ $borrow->borrower_name }}"
+                                                data-code="{{ $borrow->borrow_code ?? ('#PKM' . str_pad($borrow->id, 4, '0', STR_PAD_LEFT)) }}"
+                                                data-vip="{{ ($borrow->user && $borrow->user->isVip()) ? '1' : '0' }}"
+                                                data-renewal-days="{{ $borrow->renewal_days ?? 7 }}"
+                                                data-loan-days="{{ $borrowDaysCount }}"
+                                                data-notes="{{ $borrow->notes ?? '' }}"
+                                                class="h-12 px-5 rounded-2xl text-xs font-black uppercase tracking-wider text-white bg-emerald-600 hover:bg-emerald-700 shadow-sm hover:shadow transition cursor-pointer flex items-center gap-2 active:scale-95"
+                                                title="Đồng ý gia hạn thêm {{ $borrow->renewal_days ?? 7 }} ngày (Thưởng {{ ($borrow->user && $borrow->user->isVip()) ? '+30 EXP' : '+15 EXP' }} cho độc giả)">
+                                            <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
+                                            </svg>
+                                            <span>ĐỒNG Ý GIA HẠN (+{{ $borrow->renewal_days ?? 7 }}N)</span>
+                                        </button>
 
                                         <!-- Nút đỏ viền mảnh: [TỪ CHỐI GIA HẠN] -->
-                                        <form action="{{ route('admin.borrows.reject-renewal', $borrow->id) }}" 
-                                              method="POST" 
-                                              class="inline-block"
-                                              @submit.prevent="handleRejectRenewal($event, {{ $borrow->id }}, '{{ addslashes($borrow->book->title) }}', '{{ addslashes($borrow->borrower_name) }}')">
-                                            @csrf
-                                            <button type="submit"
-                                                    class="h-12 px-4 rounded-2xl text-xs font-black uppercase tracking-wider text-rose-700 bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 transition shadow-2xs cursor-pointer flex items-center gap-1.5 active:scale-95"
-                                                    title="Từ chối yêu cầu gia hạn sách">
-                                                <svg class="w-4 h-4 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
-                                                </svg>
-                                                <span>TỪ CHỐI GIA HẠN</span>
-                                            </button>
-                                        </form>
+                                        <button type="button"
+                                                @click="openRejectModal('{{ route('admin.borrows.reject-renewal', $borrow->id) }}', '{{ addslashes($borrow->book->title) }}', '{{ addslashes($borrow->borrower_name) }}', {{ $borrow->id }})"
+                                                class="h-12 px-4 rounded-2xl text-xs font-black uppercase tracking-wider text-rose-700 bg-rose-50 hover:bg-rose-100 border-2 border-rose-300 transition shadow-2xs cursor-pointer flex items-center gap-1.5 active:scale-95"
+                                                title="Từ chối yêu cầu gia hạn sách">
+                                            <svg class="w-4 h-4 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
+                                            </svg>
+                                            <span>TỪ CHỐI GIA HẠN</span>
+                                        </button>
                                     @elseif($borrow->renewal_status === 'approved')
                                         <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200">
                                             <svg class="w-4 h-4 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
                                             </svg>
-                                            <span>ĐÃ ĐƯỢC GIA HẠN (+7 NGÀY)</span>
+                                            <span>ĐÃ ĐƯỢC GIA HẠN (+{{ $borrow->renewal_days ?? 7 }} NGÀY)</span>
                                         </span>
                                     @elseif($borrow->renewal_status === 'rejected')
                                         <span class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-600 border border-slate-200" title="{{ $borrow->notes }}">
@@ -1049,6 +1088,206 @@
         </div>
 
         <!-- ========================================================================= -->
+        <!-- MODAL XÁC NHẬN PHÊ DUYỆT MƯỢN SÁCH & GIA HẠN (PREMIUM APPROVAL DIALOG)    -->
+        <!-- ========================================================================= -->
+        <div x-show="approveModalOpen"
+             x-cloak
+             style="display: none;"
+             class="fixed inset-0 z-50 overflow-y-auto" role="dialog" aria-modal="true">
+            <div class="flex items-center justify-center min-h-screen px-4 text-center py-6">
+                <!-- Backdrop -->
+                <div x-show="approveModalOpen"
+                     x-transition:enter="ease-out duration-300"
+                     x-transition:enter-start="opacity-0"
+                     x-transition:enter-end="opacity-100"
+                     x-transition:leave="ease-in duration-200"
+                     x-transition:leave-start="opacity-100"
+                     x-transition:leave-end="opacity-0"
+                     @click="if(!isApproving) approveModalOpen = false"
+                     class="fixed inset-0 bg-slate-950/60 backdrop-blur-xs transition-opacity"></div>
+
+                <!-- Modal Dialog Card -->
+                <div x-show="approveModalOpen"
+                     x-transition:enter="ease-out duration-300"
+                     x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                     x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                     x-transition:leave="ease-in duration-200"
+                     x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+                     x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                     class="bg-white rounded-3xl max-w-lg w-full text-left relative z-10 border border-slate-200 shadow-2xl overflow-hidden my-8">
+
+                    <!-- Top Accent Border Bar -->
+                    <div class="h-1.5 w-full"
+                         :class="approveType === 'renewal' ? 'bg-gradient-to-r from-purple-500 via-indigo-500 to-fuchsia-500' : 'bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600'"></div>
+
+                    <!-- Close Button -->
+                    <button type="button"
+                            :disabled="isApproving"
+                            @click="approveModalOpen = false"
+                            class="absolute top-4 right-4 w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 text-slate-500 hover:text-slate-800 flex items-center justify-center transition cursor-pointer disabled:opacity-50 z-20">
+                        <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
+                        </svg>
+                    </button>
+
+                    <!-- Header -->
+                    <div class="pt-6 px-6 sm:px-8 text-center pb-2">
+                        <div class="w-14 h-14 rounded-2xl mx-auto flex items-center justify-center shadow-xs transition"
+                             :class="approveType === 'renewal' ? 'bg-purple-100 text-purple-600 ring-8 ring-purple-50' : 'bg-emerald-100 text-emerald-600 ring-8 ring-emerald-50'">
+                            <template x-if="approveType === 'borrow'">
+                                <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                            </template>
+                            <template x-if="approveType === 'renewal'">
+                                <svg class="w-7 h-7" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
+                                </svg>
+                            </template>
+                        </div>
+
+                        <div class="mt-3">
+                            <span class="inline-block px-3 py-0.5 rounded-full text-[11px] font-black uppercase tracking-wider mb-1"
+                                  :class="approveType === 'renewal' ? 'bg-purple-100 text-purple-800' : 'bg-emerald-100 text-emerald-800'"
+                                  x-text="approveType === 'renewal' ? 'Thủ tục xét duyệt gia hạn' : 'Bàn giao mượn sách'">
+                            </span>
+                            <h3 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight"
+                                x-text="approveType === 'renewal' ? 'XÁC NHẬN DUYỆT GIA HẠN' : 'XÁC NHẬN DUYỆT MƯỢN SÁCH'"></h3>
+                            <p class="text-xs text-slate-500 font-medium mt-1"
+                               x-text="approveType === 'renewal' ? 'Kiểm tra thông tin trước khi chấp thuận gia hạn thời gian mượn' : 'Kiểm tra thông tin phiếu mượn trước khi bàn giao sách thực tế'"></p>
+                        </div>
+                    </div>
+
+                    <!-- Body Information Cards -->
+                    <div class="px-6 sm:px-8 py-4 space-y-3">
+                        <!-- Card 1: Tác phẩm & Mã phiếu -->
+                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/90 flex items-start gap-3">
+                            <div class="w-10 h-10 rounded-xl bg-white border border-slate-200/90 flex items-center justify-center text-slate-600 shadow-2xs shrink-0 mt-0.5">
+                                <svg class="w-5 h-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"/>
+                                </svg>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center justify-between gap-2 mb-1">
+                                    <span class="text-[10px] font-black uppercase tracking-wider text-slate-400">Tác phẩm</span>
+                                    <span class="font-mono font-bold text-xs bg-white text-slate-800 px-2 py-0.5 rounded-md border border-slate-200 shadow-2xs"
+                                          x-text="approveSlipCode || ('#PKM' + approveBorrowId)"></span>
+                                </div>
+                                <div class="font-bold text-slate-900 text-sm leading-snug line-clamp-2" x-text="approveBookTitle"></div>
+                            </div>
+                        </div>
+
+                        <!-- Card 2: Lưới 2 cột Độc giả & Thời hạn -->
+                        <div class="grid grid-cols-2 gap-3">
+                            <!-- Cột Độc giả -->
+                            <div class="p-3 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1">
+                                <span class="text-[10px] font-black uppercase tracking-wider text-slate-400 block">Độc giả</span>
+                                <div class="flex items-center gap-1.5">
+                                    <span class="font-bold text-slate-900 text-sm truncate" x-text="approveBorrowerName"></span>
+                                    <template x-if="approveIsVip">
+                                        <span class="px-1.5 py-0.5 rounded text-[10px] font-black bg-amber-100 text-amber-800 border border-amber-300 shrink-0">VIP</span>
+                                    </template>
+                                </div>
+                                <div class="text-[11px] text-slate-500 font-medium truncate" x-text="approveIsVip ? 'Hội viên Scholar VIP' : 'Độc giả tiêu chuẩn'"></div>
+                            </div>
+
+                            <!-- Cột Thời hạn -->
+                            <div class="p-3 rounded-2xl bg-white border border-slate-200 shadow-2xs space-y-1">
+                                <span class="text-[10px] font-black uppercase tracking-wider text-slate-400 block"
+                                      x-text="approveType === 'renewal' ? 'Gia hạn thêm' : 'Số ngày mượn'"></span>
+                                <div class="flex items-center gap-1.5 font-black text-sm"
+                                     :class="approveType === 'renewal' ? 'text-purple-700' : 'text-emerald-700'">
+                                    <svg class="w-4 h-4 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <span x-text="approveType === 'renewal' ? ('+' + approveRenewalDays + ' ngày') : (approveLoanDays + ' ngày')"></span>
+                                </div>
+                                <div class="text-[11px] text-slate-500 font-medium"
+                                     x-text="approveType === 'renewal' ? 'Cộng dồn vào hạn trả' : 'Thời hạn mượn thực tế'"></div>
+                            </div>
+                        </div>
+
+                        <!-- Card 3: Ghi chú của độc giả -->
+                        <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-1.5">
+                            <div class="flex items-center justify-between">
+                                <span class="text-[10px] font-black uppercase tracking-wider text-slate-500 flex items-center gap-1.5">
+                                    <svg class="w-3.5 h-3.5 text-slate-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/>
+                                    </svg>
+                                    <span>Ghi chú từ độc giả</span>
+                                </span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                                      :class="approveNotes && approveNotes.trim() ? 'bg-amber-100 text-amber-800' : 'bg-slate-200 text-slate-600'"
+                                      x-text="approveNotes && approveNotes.trim() ? 'Có ghi chú' : 'Không có ghi chú'"></span>
+                            </div>
+                            <div class="p-2.5 rounded-xl bg-white border border-slate-200/80 text-xs text-slate-700 leading-relaxed font-medium max-h-24 overflow-y-auto whitespace-pre-line"
+                                 x-text="approveNotes && approveNotes.trim() ? approveNotes : 'Độc giả không để lại ghi chú khi lập phiếu.'"></div>
+                        </div>
+
+                        <!-- Card 4: Tác động nghiệp vụ sau khi phê duyệt -->
+                        <template x-if="approveType === 'borrow'">
+                            <div class="p-3.5 rounded-2xl bg-emerald-50/90 border border-emerald-200 text-emerald-950 text-xs space-y-1.5">
+                                <div class="font-black uppercase tracking-wider text-[11px] text-emerald-900 flex items-center gap-1.5">
+                                    <svg class="w-4 h-4 text-emerald-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                    </svg>
+                                    <span>Quy trình sau khi xác nhận duyệt:</span>
+                                </div>
+                                <ul class="text-xs text-emerald-800 font-medium space-y-1 pl-5 list-disc">
+                                    <li>Chuyển trạng thái phiếu sang <strong class="font-bold text-emerald-950">Đang mượn</strong> và bắt đầu tính hạn trả.</li>
+                                    <li>Tự động trừ <strong class="font-bold text-emerald-950">1 cuốn</strong> trong kho sách khả dụng.</li>
+                                </ul>
+                            </div>
+                        </template>
+
+                        <template x-if="approveType === 'renewal'">
+                            <div class="p-3.5 rounded-2xl bg-purple-50/90 border border-purple-200 text-purple-950 text-xs space-y-1.5">
+                                <div class="font-black uppercase tracking-wider text-[11px] text-purple-900 flex items-center gap-1.5">
+                                    <svg class="w-4 h-4 text-purple-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 10V3L4 14h7v7l9-11h-7z" />
+                                    </svg>
+                                    <span>Quy trình sau khi xác nhận gia hạn:</span>
+                                </div>
+                                <ul class="text-xs text-purple-800 font-medium space-y-1 pl-5 list-disc">
+                                    <li>Hạn trả mới tự động cộng thêm <strong class="font-bold text-purple-950">+<span x-text="approveRenewalDays"></span> ngày</strong> (tính từ hôm nay nếu đã hết hạn).</li>
+                                    <li>Xóa tiền phạt quá hạn tạm tính (nếu có) và cộng thưởng <strong class="font-bold text-purple-950" x-text="approveIsVip ? '+30 EXP (Nhân đôi VIP)' : '+15 EXP'"></strong> cho độc giả.</li>
+                                </ul>
+                            </div>
+                        </template>
+                    </div>
+
+                    <!-- Footer Actions -->
+                    <div class="px-6 sm:px-8 py-4 bg-slate-50 border-t border-slate-200 flex items-center justify-end gap-3">
+                        <button type="button"
+                                :disabled="isApproving"
+                                @click="approveModalOpen = false"
+                                class="h-11 px-5 rounded-xl font-bold text-xs uppercase tracking-wider text-slate-600 hover:text-slate-800 bg-white hover:bg-slate-100 border border-slate-200 transition cursor-pointer disabled:opacity-50">
+                            ĐÓNG LẠI
+                        </button>
+                        <button type="button"
+                                :disabled="isApproving"
+                                @click="confirmApproveSubmit()"
+                                class="h-11 px-6 rounded-xl font-black text-xs uppercase tracking-wider text-white shadow-md transition flex items-center gap-2 cursor-pointer active:scale-95 disabled:opacity-60"
+                                :class="approveType === 'renewal' ? 'bg-purple-600 hover:bg-purple-700 shadow-purple-600/25' : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/25'">
+                            <template x-if="isApproving">
+                                <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                                </svg>
+                            </template>
+                            <template x-if="!isApproving">
+                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7" />
+                                </svg>
+                            </template>
+                            <span x-text="isApproving ? 'ĐANG XỬ LÝ...' : (approveType === 'renewal' ? 'XÁC NHẬN GIA HẠN' : 'XÁC NHẬN DUYỆT MƯỢN')"></span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================================= -->
         <!-- MODAL TỪ CHỐI YÊU CẦU MƯỢN (ACCESSIBLE LIGHT REJECT DIALOG)                -->
         <!-- ========================================================================= -->
         <div x-show="rejectModalOpen"
@@ -1208,8 +1447,98 @@
                 rejectReason: 'Sách đang trong đợt kiểm kê hoặc độc giả cần thanh toán tiền phạt cũ trước.',
                 toasts: [],
 
+                // MODAL PHÊ DUYỆT MƯỢN SÁCH & GIA HẠN
+                approveModalOpen: false,
+                approveActionUrl: '',
+                approveBorrowId: null,
+                approveBookTitle: '',
+                approveBorrowerName: '',
+                approveSlipCode: '',
+                approveIsVip: false,
+                approveType: 'borrow', // 'borrow' | 'renewal'
+                approveRenewalDays: 7,
+                approveLoanDays: 14,
+                approveNotes: '',
+                isApproving: false,
                 setRejectReason(reason) {
                     this.rejectReason = reason;
+                },
+
+                openApproveFromButton(el, type = 'borrow') {
+                    const btn = el ? (el.closest('button') || el) : null;
+                    if (!btn) return;
+                    const url = btn.getAttribute('data-url') || '';
+                    const id = btn.getAttribute('data-id') || null;
+                    const title = btn.getAttribute('data-title') || '';
+                    const name = btn.getAttribute('data-name') || '';
+                    const code = btn.getAttribute('data-code') || '';
+                    const isVip = btn.getAttribute('data-vip') === '1';
+                    const renewalDays = parseInt(btn.getAttribute('data-renewal-days') || '7', 10);
+                    const loanDays = parseInt(btn.getAttribute('data-loan-days') || '14', 10);
+                    const notes = btn.getAttribute('data-notes') || '';
+                    this.openApproveModal(url, id, title, name, code, isVip, type, renewalDays, loanDays, notes);
+                },
+
+                openApproveModal(url, borrowId, bookTitle, borrowerName, slipCode = '', isVip = false, type = 'borrow', renewalDays = 7, loanDays = 14, notes = '') {
+                    this.approveActionUrl = url;
+                    this.approveBorrowId = borrowId;
+                    this.approveBookTitle = bookTitle;
+                    this.approveBorrowerName = borrowerName;
+                    this.approveSlipCode = slipCode;
+                    this.approveIsVip = !!isVip;
+                    this.approveType = type;
+                    this.approveRenewalDays = renewalDays || 7;
+                    this.approveLoanDays = loanDays || 14;
+                    this.approveNotes = notes || '';
+                    this.isApproving = false;
+                    this.approveModalOpen = true;
+                },
+
+                async confirmApproveSubmit() {
+                    if (this.isApproving || !this.approveActionUrl) return;
+                    this.isApproving = true;
+
+                    try {
+                        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+                        const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
+
+                        const response = await fetch(this.approveActionUrl, {
+                            method: 'POST',
+                            headers: {
+                                'X-Requested-With': 'XMLHttpRequest',
+                                'Accept': 'application/json',
+                                'X-CSRF-TOKEN': csrfToken
+                            }
+                        });
+
+                        const data = await response.json();
+
+                        if (response.ok && data.success) {
+                            this.approveModalOpen = false;
+                            const successMsg = data.message || (this.approveType === 'renewal' ? `Đã duyệt gia hạn thành công (+${this.approveRenewalDays} ngày)!` : 'Đã phê duyệt mượn sách thành công!');
+                            this.showToast(successMsg, this.approveType === 'renewal' ? 'purple' : 'success');
+
+                            if (this.approveType === 'borrow') {
+                                if (this.approveBorrowId) {
+                                    this.animateRowRemoval(this.approveBorrowId);
+                                }
+                                if (data.remaining_pending !== undefined) {
+                                    this.updatePendingBadges(data.remaining_pending);
+                                }
+                            } else {
+                                setTimeout(() => {
+                                    window.location.reload();
+                                }, 1200);
+                            }
+                        } else {
+                            this.showToast(data.message || 'Có lỗi xảy ra khi phê duyệt', 'error');
+                        }
+                    } catch (err) {
+                        console.error(err);
+                        this.showToast('Không thể kết nối đến máy chủ. Vui lòng thử lại!', 'error');
+                    } finally {
+                        this.isApproving = false;
+                    }
                 },
 
                 openReturnModal(url, title, name, due, days, fine, deposit = 50000) {
@@ -1248,153 +1577,22 @@
                     this.toasts = this.toasts.filter(t => t.id !== id);
                 },
 
-                async handleApprove(event, borrowId, bookTitle, borrowerName) {
-                    if (!confirm(`XÁC NHẬN: Phê duyệt cho độc giả "${borrowerName}" mượn cuốn sách "${bookTitle}"?\nHệ thống sẽ trừ 1 cuốn vào kho sách khả dụng.`)) {
-                        return;
-                    }
-
-                    const form = event.target;
-                    const submitBtn = form.querySelector('button[type="submit"]');
-                    const originalText = submitBtn ? submitBtn.innerHTML : '';
-                    if (submitBtn) {
-                        submitBtn.disabled = true;
-                        submitBtn.innerHTML = '<svg class="w-4 h-4 mr-1.5 animate-spin inline" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path></svg> Đang duyệt...';
-                    }
-
-                    try {
-                        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-                        const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
-
-                        const response = await fetch(form.action, {
-                            method: 'POST',
-                            headers: {
-                                'X-Requested-With': 'XMLHttpRequest',
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': csrfToken
-                            },
-                            body: new FormData(form)
-                        });
-
-                        const data = await response.json();
-
-                        if (response.ok && data.success) {
-                            this.showToast(data.message || 'Đã phê duyệt thành công!', 'success');
-                            this.animateRowRemoval(borrowId);
-                            if (data.remaining_pending !== undefined) {
-                                this.updatePendingBadges(data.remaining_pending);
-                            }
-                        } else {
-                            this.showToast(data.message || 'Có lỗi xảy ra khi phê duyệt', 'error');
-                        }
-                    } catch (err) {
-                        console.error(err);
-                        this.showToast('Không thể kết nối đến máy chủ. Vui lòng thử lại!', 'error');
-                    } finally {
-                        if (submitBtn) {
-                            submitBtn.disabled = false;
-                            submitBtn.innerHTML = originalText;
-                        }
-                    }
+                handleApprove(event, borrowId, bookTitle, borrowerName) {
+                    const form = event && event.target ? event.target : null;
+                    const url = form && form.action ? form.action : `/borrows/${borrowId}/approve`;
+                    this.openApproveModal(url, borrowId, bookTitle, borrowerName, '', false, 'borrow');
                 },
 
-                async handleApproveRenewal(event, borrowId, bookTitle, borrowerName) {
-                    if (!confirm(`XÁC NHẬN: Đồng ý duyệt gia hạn thêm 7 ngày mượn cho độc giả "${borrowerName}" (cuốn sách "${bookTitle}")?\nHạn trả mới sẽ được cộng thêm 7 ngày và độc giả nhận +15 EXP.`)) {
-                        return;
-                    }
-
-                    const form = event.target;
-                    const submitBtn = form.querySelector('button[type="submit"]');
-                    const originalText = submitBtn ? submitBtn.innerHTML : '';
-                    if (submitBtn) {
-                        submitBtn.disabled = true;
-                        submitBtn.innerHTML = 'Đang duyệt...';
-                    }
-
-                    try {
-                        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-                        const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
-
-                        const response = await fetch(form.action, {
-                            method: 'POST',
-                            headers: {
-                                'X-Requested-With': 'XMLHttpRequest',
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': csrfToken
-                            },
-                            body: new FormData(form)
-                        });
-
-                        const data = await response.json();
-
-                        if (response.ok && data.success) {
-                            this.showToast(data.message || 'Đã duyệt gia hạn thành công (+7 ngày)!', 'success');
-                            setTimeout(() => {
-                                window.location.reload();
-                            }, 1000);
-                        } else {
-                            this.showToast(data.message || 'Có lỗi xảy ra khi duyệt gia hạn', 'error');
-                        }
-                    } catch (err) {
-                        console.error(err);
-                        this.showToast('Không thể kết nối đến máy chủ. Vui lòng thử lại!', 'error');
-                    } finally {
-                        if (submitBtn) {
-                            submitBtn.disabled = false;
-                            submitBtn.innerHTML = originalText;
-                        }
-                    }
+                handleApproveRenewal(event, borrowId, bookTitle, borrowerName) {
+                    const form = event && event.target ? event.target : null;
+                    const url = form && form.action ? form.action : `/admin/borrows/${borrowId}/approve-renewal`;
+                    this.openApproveModal(url, borrowId, bookTitle, borrowerName, '', false, 'renewal');
                 },
 
-                async handleRejectRenewal(event, borrowId, bookTitle, borrowerName) {
-                    const reason = prompt(`Nhập lý do TỪ CHỐI gia hạn cuốn sách "${bookTitle}" của độc giả "${borrowerName}":`, 'Không đủ điều kiện gia hạn');
-                    if (reason === null) {
-                        return;
-                    }
-
-                    const form = event.target;
-                    const submitBtn = form.querySelector('button[type="submit"]');
-                    const originalText = submitBtn ? submitBtn.innerHTML : '';
-                    if (submitBtn) {
-                        submitBtn.disabled = true;
-                        submitBtn.innerHTML = 'Đang xử lý...';
-                    }
-
-                    try {
-                        const csrfMeta = document.querySelector('meta[name="csrf-token"]');
-                        const csrfToken = csrfMeta ? csrfMeta.getAttribute('content') : '';
-
-                        const formData = new FormData(form);
-                        formData.append('reason', reason || 'Thủ thư từ chối gia hạn');
-
-                        const response = await fetch(form.action, {
-                            method: 'POST',
-                            headers: {
-                                'X-Requested-With': 'XMLHttpRequest',
-                                'Accept': 'application/json',
-                                'X-CSRF-TOKEN': csrfToken
-                            },
-                            body: formData
-                        });
-
-                        const data = await response.json();
-
-                        if (response.ok && data.success) {
-                            this.showToast(data.message || 'Đã từ chối yêu cầu gia hạn sách.', 'info');
-                            setTimeout(() => {
-                                window.location.reload();
-                            }, 1000);
-                        } else {
-                            this.showToast(data.message || 'Có lỗi xảy ra khi từ chối gia hạn', 'error');
-                        }
-                    } catch (err) {
-                        console.error(err);
-                        this.showToast('Không thể kết nối đến máy chủ!', 'error');
-                    } finally {
-                        if (submitBtn) {
-                            submitBtn.disabled = false;
-                            submitBtn.innerHTML = originalText;
-                        }
-                    }
+                handleRejectRenewal(event, borrowId, bookTitle, borrowerName) {
+                    const form = event && event.target ? event.target : null;
+                    const url = form && form.action ? form.action : `/admin/borrows/${borrowId}/reject-renewal`;
+                    this.openRejectModal(url, bookTitle, borrowerName, borrowId);
                 },
 
                 async handleRejectSubmit(event) {
@@ -1424,12 +1622,18 @@
 
                         if (response.ok && data.success) {
                             this.rejectModalOpen = false;
-                            this.showToast(data.message || 'Đã từ chối yêu cầu mượn thành công!', 'info');
-                            if (data.borrow_id || this.currentBorrowId) {
-                                this.animateRowRemoval(data.borrow_id || this.currentBorrowId);
-                            }
-                            if (data.remaining_pending !== undefined) {
-                                this.updatePendingBadges(data.remaining_pending);
+                            this.showToast(data.message || 'Đã từ chối yêu cầu thành công!', 'info');
+                            if (data.renewal_status === 'rejected') {
+                                setTimeout(() => {
+                                    window.location.reload();
+                                }, 1200);
+                            } else {
+                                if (data.borrow_id || this.currentBorrowId) {
+                                    this.animateRowRemoval(data.borrow_id || this.currentBorrowId);
+                                }
+                                if (data.remaining_pending !== undefined) {
+                                    this.updatePendingBadges(data.remaining_pending);
+                                }
                             }
                         } else {
                             this.showToast(data.message || 'Có lỗi xảy ra khi từ chối', 'error');

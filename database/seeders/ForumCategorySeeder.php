@@ -32,13 +32,6 @@ class ForumCategorySeeder extends Seeder
                 'color' => 'amber',
             ],
             [
-                'name' => 'Luận Bàn Tri Thức',
-                'slug' => 'luan-ban-tri-thuc',
-                'icon' => 'chat',
-                'description' => 'Thảo luận sâu về triết học, khoa học công nghệ, kỹ năng phát triển bản thân và cuộc sống.',
-                'color' => 'purple',
-            ],
-            [
                 'name' => 'Thông Báo Thư Viện',
                 'slug' => 'thong-bao-thu-vien',
                 'icon' => 'megaphone',

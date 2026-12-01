@@ -212,62 +212,157 @@
                                     </svg>
                                     <span>TÓM TẮT & NỘI DUNG TÁC PHẨM</span>
                                 </h3>
-                                <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 text-slate-800 leading-relaxed text-base font-normal">
-                                    <p class="whitespace-pre-line">
-                                        {{ $book->description ?: 'Tác phẩm hiện đang được bảo quản và phân loại trong kho lưu trữ của thư viện TIỂU ĐỘI 2P. Độc giả có thể đăng ký mượn về nghiên cứu hoặc đọc tại phòng đọc.' }}
-                                    </p>
+                                <div class="p-5 rounded-2xl bg-slate-50/70 border border-slate-200 text-slate-800 leading-relaxed text-base font-normal overflow-hidden">
+                                    <p class="whitespace-pre-line break-words leading-7 text-slate-700 text-[15px]">{{ trim($book->description ?: 'Tác phẩm hiện đang được bảo quản và phân loại trong kho lưu trữ của thư viện TIỂU ĐỘI 2P. Độc giả có thể đăng ký mượn về nghiên cứu hoặc đọc tại phòng đọc.') }}</p>
                                 </div>
                             </div>
                         </div>
 
-                        <!-- Nhóm nút hành động ở đáy trang chi tiết -->
-                        <div class="pt-6 border-t-2 border-slate-100 flex flex-col sm:flex-row items-center gap-3">
+                        <!-- Nhóm tùy chọn thời hạn mượn & nút hành động ở đáy trang chi tiết -->
+                        <div class="pt-6 border-t-2 border-slate-100 space-y-4"
+                             @if($book->available_copies > 0)
+                             x-data="{
+                                 borrowDays: 14,
+                                 getDueDate() {
+                                     const d = new Date();
+                                     const days = parseInt(this.borrowDays) || 14;
+                                     d.setDate(d.getDate() + days);
+                                     const day = String(d.getDate()).padStart(2, '0');
+                                     const month = String(d.getMonth() + 1).padStart(2, '0');
+                                     const year = d.getFullYear();
+                                     return `${day}/${month}/${year}`;
+                                 }
+                             }"
+                             @endif>
                             @if($book->available_copies > 0)
-                                <form method="POST" action="{{ route('borrows.request', $book->id) }}" class="w-full sm:w-auto flex-1">
-                                    @csrf
-                                    <input type="hidden" name="book_id" value="{{ $book->id }}">
-                                    <input type="hidden" name="quantity" value="1">
-                                    <button type="submit"
-                                            class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-bold py-3.5 px-6 rounded-xl shadow-sm hover:shadow transition flex items-center justify-center gap-2.5 text-base active:scale-[0.98] cursor-pointer">
-                                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
-                                        </svg>
-                                        <span>Đăng Ký Mượn Cuốn Sách Này</span>
-                                    </button>
-                                </form>
+                                @php
+                                    $authUser = Auth::user();
+                                    $maxBorrowDays = $authUser && method_exists($authUser, 'borrowDurationDays') ? $authUser->borrowDurationDays() : 14;
+                                    $isVip = $authUser && method_exists($authUser, 'isVip') ? $authUser->isVip() : false;
+                                @endphp
 
-                                <button type="button"
-                                        class="btn-add-to-cart w-full sm:w-auto bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 font-semibold py-3.5 px-6 rounded-xl transition flex items-center justify-center gap-2 text-sm cursor-pointer shadow-2xs active:scale-[0.98]"
-                                        data-book-id="{{ $book->id }}">
-                                    <svg class="w-4 h-4 shrink-0 text-blue-700" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                                        <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z" />
-                                    </svg>
-                                    <span>+ Thêm Vào Giỏ Mượn</span>
-                                </button>
-                            @else
-                                @if(Auth::check() && in_array(Auth::user()->role, ['admin', 'librarian']))
-                                    <a href="{{ route('books.edit', $book->id) }}" 
-                                       class="w-full sm:w-auto flex-1 bg-amber-500 hover:bg-amber-600 text-white font-bold py-3.5 px-6 rounded-xl shadow-sm hover:shadow transition flex items-center justify-center gap-2 text-sm cursor-pointer"
-                                       title="Bổ sung số lượng sách vào kho để độc giả có thể mượn">
-                                        <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
-                                        </svg>
-                                        <span>+ Bổ sung số lượng tồn kho để mở mượn</span>
-                                    </a>
-                                @else
-                                    <div class="w-full sm:w-auto flex-1 bg-slate-100/90 border-2 border-dashed border-slate-300 text-slate-400 font-bold py-3.5 px-6 rounded-xl flex items-center justify-center gap-2.5 text-sm select-none cursor-not-allowed pointer-events-none opacity-60">
-                                        <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-                                        </svg>
-                                        <span>Hết hàng (Không thể chọn)</span>
+                                <!-- 1. KHỐI LỰA CHỌN THỜI HẠN MƯỢN SÁCH (FULL-WIDTH, CÂN ĐỐI & ĐẲNG CẤP) -->
+                                <div class="p-4 sm:p-5 rounded-2xl bg-indigo-50/70 border-2 border-indigo-100/90 shadow-2xs space-y-3">
+                                    <div class="flex flex-wrap items-center justify-between gap-2.5">
+                                        <div class="flex items-center gap-2.5">
+                                            <div class="w-8 h-8 rounded-xl bg-indigo-600 text-white flex items-center justify-center shrink-0 shadow-2xs">
+                                                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                                                </svg>
+                                            </div>
+                                            <div>
+                                                <span class="block text-xs font-black uppercase tracking-wider text-slate-800">
+                                                    Thời hạn mượn sách
+                                                </span>
+                                                <span class="text-[11px] text-slate-500 font-medium">
+                                                    Tự do chọn số ngày mượn phù hợp với kế hoạch đọc
+                                                </span>
+                                            </div>
+                                        </div>
+
+                                        <!-- Badge hiển thị ngày hẹn trả dự kiến -->
+                                        <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white border border-indigo-200 shadow-2xs">
+                                            <span class="text-xs text-slate-500 font-semibold">Hạn trả dự kiến:</span>
+                                            <strong class="text-xs font-black text-indigo-700 font-mono" x-text="getDueDate()">{{ \Carbon\Carbon::now()->addDays(14)->format('d/m/Y') }}</strong>
+                                        </div>
                                     </div>
-                                @endif
-                            @endif
 
-                            <a href="{{ route('books.index') }}" 
-                               class="w-full sm:w-auto bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold py-3.5 px-6 rounded-xl transition text-center text-sm">
-                                Quay lại kho sách
-                            </a>
+                                    <!-- Hàng các mốc ngày nhanh & ô nhập số ngày tùy chỉnh -->
+                                    <div class="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-indigo-100">
+                                        <div class="flex flex-wrap items-center gap-2">
+                                            <span class="text-xs font-bold text-slate-600 mr-1">Mốc nhanh:</span>
+                                            <button type="button" @click="borrowDays = 7" class="px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition cursor-pointer" :class="borrowDays == 7 ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-200'">7 ngày</button>
+                                            <button type="button" @click="borrowDays = 14" class="px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition cursor-pointer" :class="borrowDays == 14 ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-200'">14 ngày (Chuẩn)</button>
+                                            @if($isVip)
+                                                <button type="button" @click="borrowDays = 21" class="px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition cursor-pointer" :class="borrowDays == 21 ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm' : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-200'">21 ngày</button>
+                                                <button type="button" @click="borrowDays = 30" class="px-3 py-1.5 rounded-xl text-xs font-bold border-2 transition cursor-pointer flex items-center gap-1" :class="borrowDays == 30 ? 'bg-amber-600 text-white border-amber-600 shadow-sm' : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border-amber-300'">
+                                                    <span>⭐ 30 ngày (VIP)</span>
+                                                </button>
+                                            @endif
+                                        </div>
+
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-xs font-semibold text-slate-600">Tùy chọn:</span>
+                                            <input type="number" 
+                                                   min="1" 
+                                                   max="{{ $maxBorrowDays }}" 
+                                                   x-model.number="borrowDays" 
+                                                   @input="if(borrowDays > {{ $maxBorrowDays }}) borrowDays = {{ $maxBorrowDays }}; if(borrowDays < 1) borrowDays = 1;"
+                                                   class="w-16 text-center font-black text-xs sm:text-sm rounded-xl border-2 border-indigo-200 bg-white py-1.5 px-2 focus:border-indigo-600 focus:ring-2 focus:ring-indigo-100 shadow-2xs text-indigo-700">
+                                            <span class="text-xs font-bold text-slate-600">ngày</span>
+                                            <span class="text-[11px] text-slate-400 font-medium">(tối đa {{ $maxBorrowDays }} ngày)</span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- 2. HÀNG 3 NÚT HÀNH ĐỘNG CÂN ĐỐI (GRID 6 - 3 - 3) -->
+                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch pt-1">
+                                    <!-- Nút 1: Đăng ký mượn ngay (Chiếm 6 cột - 50%) -->
+                                    <div class="sm:col-span-6 flex">
+                                        <form method="POST" action="{{ route('borrows.request', $book->id) }}" class="w-full flex">
+                                            @csrf
+                                            <input type="hidden" name="book_id" value="{{ $book->id }}">
+                                            <input type="hidden" name="quantity" value="1">
+                                            <input type="hidden" name="borrow_days" :value="borrowDays">
+
+                                            <button type="submit"
+                                                    class="w-full h-12 sm:h-13 bg-indigo-600 hover:bg-indigo-700 text-white font-bold px-5 rounded-2xl shadow-sm hover:shadow-md transition flex items-center justify-center gap-2 text-sm active:scale-[0.98] cursor-pointer">
+                                                <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                                                </svg>
+                                                <span>Đăng Ký Mượn Cuốn Sách Này</span>
+                                            </button>
+                                        </form>
+                                    </div>
+
+                                    <!-- Nút 2: Thêm vào giỏ mượn (Chiếm 3 cột - 25%) -->
+                                    <button type="button"
+                                            class="btn-add-to-cart sm:col-span-3 h-12 sm:h-13 bg-blue-50 hover:bg-blue-100 text-blue-700 border-2 border-blue-200 font-bold px-3 rounded-2xl transition flex items-center justify-center gap-2 text-xs sm:text-sm cursor-pointer shadow-2xs active:scale-[0.98]"
+                                            data-book-id="{{ $book->id }}">
+                                        <svg class="w-4 h-4 shrink-0 text-blue-700" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="M2.25 3h1.386c.51 0 .955.343 1.087.835l.383 1.437M7.5 14.25a3 3 0 0 0-3 3h15.75m-12.75-3h11.218c1.121-2.3 2.1-4.684 2.924-7.138a60.114 60.114 0 0 0-16.536-1.84M7.5 14.25 5.106 5.272M6 20.25a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Zm12.75 0a.75.75 0 1 1-1.5 0 .75.75 0 0 1 1.5 0Z" />
+                                        </svg>
+                                        <span class="truncate">+ Thêm Vào Giỏ</span>
+                                    </button>
+
+                                    <!-- Nút 3: Quay lại kho sách (Chiếm 3 cột - 25%) -->
+                                    <a href="{{ route('books.index') }}" 
+                                       class="sm:col-span-3 h-12 sm:h-13 bg-slate-100 hover:bg-slate-200 text-slate-700 border-2 border-slate-200 font-bold px-3 rounded-2xl transition flex items-center justify-center gap-1.5 text-center text-xs sm:text-sm cursor-pointer active:scale-[0.98]">
+                                        <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                                        </svg>
+                                        <span class="truncate">Quay lại kho sách</span>
+                                    </a>
+                                </div>
+                            @else
+                                <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-stretch pt-1">
+                                    @if(Auth::check() && in_array(Auth::user()->role, ['admin', 'librarian']))
+                                        <a href="{{ route('books.edit', $book->id) }}" 
+                                           class="sm:col-span-8 h-12 sm:h-13 bg-amber-500 hover:bg-amber-600 text-white font-bold px-5 rounded-2xl shadow-sm hover:shadow transition flex items-center justify-center gap-2 text-sm cursor-pointer"
+                                           title="Bổ sung số lượng sách vào kho để độc giả có thể mượn">
+                                            <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3m0 0v3m0-3h3m-3 0H9m12 0a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                            </svg>
+                                            <span>+ Bổ sung số lượng tồn kho để mở mượn</span>
+                                        </a>
+                                    @else
+                                        <div class="sm:col-span-8 h-12 sm:h-13 bg-slate-100/90 border-2 border-dashed border-slate-300 text-slate-400 font-bold px-5 rounded-2xl flex items-center justify-center gap-2.5 text-sm select-none cursor-not-allowed pointer-events-none opacity-60">
+                                            <svg class="w-5 h-5 text-slate-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
+                                            </svg>
+                                            <span>Hết hàng (Không thể chọn mượn)</span>
+                                        </div>
+                                    @endif
+
+                                    <a href="{{ route('books.index') }}" 
+                                       class="sm:col-span-4 h-12 sm:h-13 bg-slate-100 hover:bg-slate-200 text-slate-700 border-2 border-slate-200 font-bold px-4 rounded-2xl transition flex items-center justify-center gap-1.5 text-center text-xs sm:text-sm cursor-pointer active:scale-[0.98]">
+                                        <svg class="w-4 h-4 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
+                                        </svg>
+                                        <span>Quay lại kho sách</span>
+                                    </a>
+                                </div>
+                            @endif
                         </div>
 
                     </div>

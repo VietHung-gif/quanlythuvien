@@ -36,8 +36,14 @@ return [
     ],
 
     'gemini' => [
+        'key' => env('GEMINI_API_KEY'),
         'api_key' => env('GEMINI_API_KEY'),
-        'model' => env('GEMINI_MODEL', 'gemini-1.5-flash'),
+        'keys' => array_values(array_filter(array_map('trim', explode(',', env('GEMINI_API_KEYS', ''))))),
+        'model' => env('GEMINI_MODEL', 'gemini-2.5-flash'),
+    ],
+
+    'google_books' => [
+        'key' => env('GOOGLE_BOOKS_API_KEY'),
     ],
 
 ];

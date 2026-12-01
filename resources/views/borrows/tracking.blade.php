@@ -23,6 +23,96 @@
         detailModalOpen: false,
         detailLoading: false,
         slipData: null,
+        renewalModalOpen: false,
+        renewalSlipId: null,
+        renewalSlipCode: '',
+        renewalSlipTitle: '',
+        renewalDueDate: '',
+        renewalIsOverdue: false,
+        renewalDays: {{ $isVip ? 30 : 7 }},
+        renewalMaxDays: {{ $isVip ? 30 : 7 }},
+        renewalMinDays: 1,
+        isVipUser: {{ $isVip ? 'true' : 'false' }},
+        renewalReason: '',
+        renewalSubmitting: false,
+
+        init() {
+            window.openRenewalModal = (slipId, slipTitle, dueDateStr = '', isOverdue = false) => {
+                this.openRenewalModal(slipId, slipTitle, dueDateStr, isOverdue);
+            };
+            window.addEventListener('open-renewal-modal', (e) => {
+                const d = e.detail || {};
+                this.openRenewalModal(d.slipId, d.slipTitle, d.dueDateStr, d.isOverdue);
+            });
+        },
+
+        openRenewalModal(slipId, slipTitle, dueDateStr = '', isOverdue = false) {
+            this.renewalSlipId = slipId;
+            this.renewalSlipCode = slipTitle;
+            this.renewalSlipTitle = slipTitle;
+            this.renewalDueDate = dueDateStr;
+            this.renewalIsOverdue = !!isOverdue;
+            this.renewalDays = this.isVipUser ? 30 : 7;
+            this.renewalMaxDays = this.isVipUser ? 30 : 7;
+            this.renewalMinDays = 1;
+            this.renewalReason = '';
+            this.renewalSubmitting = false;
+            this.renewalModalOpen = true;
+        },
+
+        get calculatedNewDueDate() {
+            let baseDate = new Date();
+            if (!this.renewalIsOverdue && this.renewalDueDate) {
+                const parts = this.renewalDueDate.split(/[\/\-]/);
+                if (parts.length === 3) {
+                    if (parts[0].length === 4) {
+                        baseDate = new Date(parseInt(parts[0]), parseInt(parts[1]) - 1, parseInt(parts[2]));
+                    } else {
+                        baseDate = new Date(parseInt(parts[2]), parseInt(parts[1]) - 1, parseInt(parts[0]));
+                    }
+                }
+            }
+            const days = parseInt(this.renewalDays) || (this.isVipUser ? 30 : 7);
+            const newDate = new Date(baseDate.getTime() + days * 24 * 60 * 60 * 1000);
+            const dd = String(newDate.getDate()).padStart(2, '0');
+            const mm = String(newDate.getMonth() + 1).padStart(2, '0');
+            const yyyy = newDate.getFullYear();
+            return `${dd}/${mm}/${yyyy}`;
+        },
+
+        async submitRenewalRequest() {
+            if (this.renewalSubmitting || !this.renewalSlipId) return;
+            this.renewalSubmitting = true;
+            try {
+                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+                const res = await fetch(`/borrows/${this.renewalSlipId}/request-renewal`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': csrfToken
+                    },
+                    body: JSON.stringify({
+                        renewal_days: parseInt(this.renewalDays) || (this.isVipUser ? 30 : 7),
+                        reason: this.renewalReason
+                    })
+                });
+                const data = await res.json();
+                if (data.success) {
+                    alert(data.message || 'Đã gửi yêu cầu gia hạn đến Ban Quản Trị thành công!');
+                    this.renewalModalOpen = false;
+                    window.location.reload();
+                } else {
+                    alert(data.message || 'Không thể gửi yêu cầu gia hạn.');
+                }
+            } catch (err) {
+                console.error(err);
+                alert('Lỗi kết nối máy chủ khi gửi yêu cầu gia hạn.');
+            } finally {
+                this.renewalSubmitting = false;
+            }
+        },
+
         async openSlipDetail(borrowId) {
             this.detailLoading = true;
             this.detailModalOpen = true;
@@ -47,30 +137,7 @@
             }
         },
         async requestSlipRenewal(borrowId, slipTitle) {
-            if (!confirm(`XÁC NHẬN GIA HẠN:\nBạn có chắc chắn muốn gửi yêu cầu gia hạn thêm 7 ngày cho "${slipTitle}" đến Ban Quản Trị?\n(Lưu ý: Mỗi phiếu mượn chỉ được gửi yêu cầu gia hạn tối đa 1 lần trước khi hết hạn)`)) {
-                return;
-            }
-            try {
-                const csrfToken = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
-                const res = await fetch(`/borrows/${borrowId}/request-renewal`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'Accept': 'application/json',
-                        'X-CSRF-TOKEN': csrfToken
-                    }
-                });
-                const data = await res.json();
-                if (data.success) {
-                    alert(data.message || 'Đã gửi yêu cầu gia hạn (+7 ngày) thành công!');
-                    window.location.reload();
-                } else {
-                    alert(data.message || 'Không thể gửi yêu cầu gia hạn.');
-                }
-            } catch (err) {
-                console.error(err);
-                alert('Lỗi kết nối máy chủ khi xin gia hạn.');
-            }
+            this.openRenewalModal(borrowId, slipTitle);
         },
         printSlip() {
             window.print();
@@ -294,22 +361,23 @@
                                                 $isOverdue = ($slip->status === 'borrowing' || $slip->borrow_status === 'Đã mượn') && $slip->due_date && $slip->due_date->isPast();
                                                 $isBorrowing = ($slip->status === 'borrowing' || $slip->status === 'approved' || $slip->borrow_status === 'Đã mượn') && $slip->status !== 'returned' && $slip->status !== 'rejected';
                                                 $renewStatus = $slip->renewal_status ?? 'none';
-                                                $canRenew = $isBorrowing && $slip->borrow_status !== 'Chưa mượn' && !$isOverdue && $renewStatus === 'none' && ($slip->renewed_times ?? 0) < 1;
+                                                $maxAllowed = $isVip ? 2 : 1;
+                                                $canRenew = $isBorrowing && $slip->borrow_status !== 'Chưa mượn' && $renewStatus === 'none' && ($slip->renewed_times ?? 0) < $maxAllowed;
                                             @endphp
 
                                             @if($renewStatus === 'pending')
-                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs animate-pulse" title="Yêu cầu xin gia hạn của bạn đang chờ Admin / Thủ thư duyệt">
+                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs animate-pulse" title="Yêu cầu xin gia hạn (+{{ $slip->renewal_days ?? 7 }} ngày) đang chờ Admin và Thủ thư duyệt">
                                                     <svg class="w-3.5 h-3.5 text-amber-700 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                                                     </svg>
-                                                    <span>Đang chờ duyệt</span>
+                                                    <span>{{ $isOverdue ? 'Hết hạn • Chờ duyệt' : 'Chờ duyệt (+'.($slip->renewal_days ?? 7).'n)' }}</span>
                                                 </span>
-                                            @elseif($renewStatus === 'approved' || ($slip->renewed_times ?? 0) >= 1)
-                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-2xs" title="Đã được gia hạn (+7 ngày)">
+                                            @elseif($renewStatus === 'approved' || ($slip->renewed_times ?? 0) >= $maxAllowed)
+                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-2xs" title="Đã được Admin / Thủ thư duyệt gia hạn (+{{ $slip->renewal_days ?? 7 }} ngày)">
                                                     <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
                                                     </svg>
-                                                    <span>Đã gia hạn (+7 ngày)</span>
+                                                    <span>Đã gia hạn (+{{ $slip->renewal_days ?? 7 }}n)</span>
                                                 </span>
                                             @elseif($renewStatus === 'rejected')
                                                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-2xs" title="Yêu cầu xin gia hạn bị từ chối">
@@ -318,6 +386,36 @@
                                                     </svg>
                                                     <span>Từ chối gia hạn</span>
                                                 </span>
+                                            @elseif($canRenew)
+                                                @if($isVip)
+                                                    <button type="button"
+                                                            data-action="open-renewal-modal"
+                                                            data-slip-id="{{ $slip->id }}"
+                                                            data-slip-code="{{ $slip->code }}"
+                                                            data-due-date="{{ $slip->due_date ? $slip->due_date->format('d/m/Y') : '' }}"
+                                                            data-is-overdue="{{ $isOverdue ? '1' : '0' }}"
+                                                            @click="openRenewalModal({{ $slip->id }}, '{{ addslashes($slip->code) }}', '{{ $slip->due_date ? $slip->due_date->format('d/m/Y') : '' }}', {{ $isOverdue ? 'true' : 'false' }})"
+                                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black text-amber-950 bg-gradient-to-r from-amber-100 via-amber-200 to-yellow-300 hover:from-amber-200 hover:to-yellow-400 border border-amber-300/80 transition shadow-2xs hover:shadow active:scale-95 cursor-pointer whitespace-nowrap"
+                                                            title="Đặc quyền VIP: Gia hạn linh hoạt lên tới 30 ngày (Chờ Admin/Thủ thư duyệt)">
+                                                        <span class="text-amber-700">👑</span>
+                                                        <span>Gia hạn VIP (Tới 30n)</span>
+                                                    </button>
+                                                @else
+                                                    <button type="button"
+                                                            data-action="open-renewal-modal"
+                                                            data-slip-id="{{ $slip->id }}"
+                                                            data-slip-code="{{ $slip->code }}"
+                                                            data-due-date="{{ $slip->due_date ? $slip->due_date->format('d/m/Y') : '' }}"
+                                                            data-is-overdue="{{ $isOverdue ? '1' : '0' }}"
+                                                            @click="openRenewalModal({{ $slip->id }}, '{{ addslashes($slip->code) }}', '{{ $slip->due_date ? $slip->due_date->format('d/m/Y') : '' }}', {{ $isOverdue ? 'true' : 'false' }})"
+                                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black {{ $isOverdue ? 'text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-300' : 'text-indigo-700 bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-800 border border-indigo-200 hover:border-indigo-300' }} transition shadow-2xs active:scale-95 cursor-pointer whitespace-nowrap"
+                                                            title="Gia hạn sách từ 1-7 ngày (Tối đa 3 cuốn sách, chờ Admin/Thủ thư duyệt)">
+                                                        <svg class="w-3.5 h-3.5 {{ $isOverdue ? 'text-amber-600' : 'text-indigo-600' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                                        </svg>
+                                                        <span>{{ $isOverdue ? 'Gia hạn (1-7 ngày)' : 'Gia hạn (+1-7 ngày)' }}</span>
+                                                    </button>
+                                                @endif
                                             @elseif($isOverdue)
                                                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-2xs" title="Sách đã quá hạn, vui lòng mang đến quầy thư viện trả và nộp phạt">
                                                     <svg class="w-3.5 h-3.5 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -325,15 +423,6 @@
                                                     </svg>
                                                     <span>Quá hạn trả</span>
                                                 </span>
-                                            @elseif($canRenew)
-                                                <button type="button"
-                                                        @click="requestSlipRenewal({{ $slip->id }}, '{{ $slip->code }}')"
-                                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black text-indigo-700 bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-800 border border-indigo-200 hover:border-indigo-300 transition shadow-2xs active:scale-95 cursor-pointer whitespace-nowrap">
-                                                    <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                                                    </svg>
-                                                    <span>Gia hạn (+7 ngày)</span>
-                                                </button>
                                             @elseif($slip->status === 'returned')
                                                 <span class="text-xs text-slate-400 font-mono">Đã hoàn tất</span>
                                             @else
@@ -504,30 +593,61 @@
                                                 $isOverdue = ($slip->status === 'borrowing' || $slip->borrow_status === 'Đã mượn') && $slip->due_date && $slip->due_date->isPast();
                                                 $isBorrowing = ($slip->status === 'borrowing' || $slip->status === 'approved' || $slip->borrow_status === 'Đã mượn') && $slip->status !== 'returned' && $slip->status !== 'rejected';
                                                 $renewStatus = $slip->renewal_status ?? 'none';
-                                                $canRenew = $isBorrowing && $slip->borrow_status !== 'Chưa mượn' && !$isOverdue && $renewStatus === 'none' && ($slip->renewed_times ?? 0) < 1;
+                                                $maxAllowed = $isVip ? 2 : 1;
+                                                $canRenew = $isBorrowing && $slip->borrow_status !== 'Chưa mượn' && $renewStatus === 'none' && ($slip->renewed_times ?? 0) < $maxAllowed;
                                             @endphp
 
                                             @if($renewStatus === 'pending')
-                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs animate-pulse" title="Đang chờ Admin duyệt gia hạn">
+                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-amber-50 text-amber-800 border border-amber-300 shadow-2xs animate-pulse" title="Yêu cầu xin gia hạn (+{{ $slip->renewal_days ?? 7 }} ngày) đang chờ Admin và Thủ thư duyệt">
                                                     <svg class="w-3.5 h-3.5 text-amber-700 animate-spin" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                                                     </svg>
-                                                    <span>Đang chờ duyệt</span>
+                                                    <span>{{ $isOverdue ? 'Hết hạn • Chờ duyệt' : 'Chờ duyệt (+'.($slip->renewal_days ?? 7).'n)' }}</span>
                                                 </span>
-                                            @elseif($renewStatus === 'approved' || ($slip->renewed_times ?? 0) >= 1)
-                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-2xs" title="Đã được duyệt gia hạn">
+                                            @elseif($renewStatus === 'approved' || ($slip->renewed_times ?? 0) >= $maxAllowed)
+                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-emerald-50 text-emerald-800 border border-emerald-300 shadow-2xs" title="Đã được Admin / Thủ thư duyệt gia hạn (+{{ $slip->renewal_days ?? 7 }} ngày)">
                                                     <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
                                                     </svg>
-                                                    <span>Đã gia hạn</span>
+                                                    <span>Đã gia hạn (+{{ $slip->renewal_days ?? 7 }}n)</span>
                                                 </span>
                                             @elseif($renewStatus === 'rejected')
-                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-2xs" title="Bị từ chối gia hạn">
+                                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-2xs" title="Yêu cầu xin gia hạn bị từ chối">
                                                     <svg class="w-3.5 h-3.5 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
                                                     </svg>
                                                     <span>Từ chối</span>
                                                 </span>
+                                            @elseif($canRenew)
+                                                @if($isVip)
+                                                    <button type="button"
+                                                            data-action="open-renewal-modal"
+                                                            data-slip-id="{{ $slip->id }}"
+                                                            data-slip-code="{{ $book->title . ' (' . $slip->code . ')' }}"
+                                                            data-due-date="{{ $slip->due_date ? $slip->due_date->format('d/m/Y') : '' }}"
+                                                            data-is-overdue="{{ $isOverdue ? '1' : '0' }}"
+                                                            @click="openRenewalModal({{ $slip->id }}, '{{ addslashes($book->title . ' (' . $slip->code . ')') }}', '{{ $slip->due_date ? $slip->due_date->format('d/m/Y') : '' }}', {{ $isOverdue ? 'true' : 'false' }})"
+                                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black text-amber-950 bg-gradient-to-r from-amber-100 via-amber-200 to-yellow-300 hover:from-amber-200 hover:to-yellow-400 border border-amber-300/80 transition shadow-2xs hover:shadow active:scale-95 cursor-pointer whitespace-nowrap"
+                                                            title="Đặc quyền VIP: Gia hạn linh hoạt lên tới 30 ngày (Chờ Admin/Thủ thư duyệt)">
+                                                        <span class="text-amber-700">👑</span>
+                                                        <span>Gia hạn VIP (Tới 30n)</span>
+                                                    </button>
+                                                @else
+                                                    <button type="button"
+                                                            data-action="open-renewal-modal"
+                                                            data-slip-id="{{ $slip->id }}"
+                                                            data-slip-code="{{ $book->title . ' (' . $slip->code . ')' }}"
+                                                            data-due-date="{{ $slip->due_date ? $slip->due_date->format('d/m/Y') : '' }}"
+                                                            data-is-overdue="{{ $isOverdue ? '1' : '0' }}"
+                                                            @click="openRenewalModal({{ $slip->id }}, '{{ addslashes($book->title . ' (' . $slip->code . ')') }}', '{{ $slip->due_date ? $slip->due_date->format('d/m/Y') : '' }}', {{ $isOverdue ? 'true' : 'false' }})"
+                                                            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black {{ $isOverdue ? 'text-amber-800 bg-amber-50 hover:bg-amber-100 border border-amber-300' : 'text-indigo-700 bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-800 border border-indigo-200 hover:border-indigo-300' }} transition shadow-2xs active:scale-95 cursor-pointer whitespace-nowrap"
+                                                            title="Gia hạn sách từ 1-7 ngày (Tối đa 3 cuốn sách, chờ Admin/Thủ thư duyệt)">
+                                                        <svg class="w-3.5 h-3.5 {{ $isOverdue ? 'text-amber-600' : 'text-indigo-600' }}" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                                        </svg>
+                                                        <span>{{ $isOverdue ? 'Gia hạn (1-7 ngày)' : 'Gia hạn (+1-7 ngày)' }}</span>
+                                                    </button>
+                                                @endif
                                             @elseif($isOverdue)
                                                 <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-xl text-[11px] font-bold bg-rose-50 text-rose-700 border border-rose-200 shadow-2xs" title="Quá hạn trả sách">
                                                     <svg class="w-3.5 h-3.5 text-rose-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -535,15 +655,6 @@
                                                     </svg>
                                                     <span>Quá hạn</span>
                                                 </span>
-                                            @elseif($canRenew)
-                                                <button type="button"
-                                                        @click="requestSlipRenewal({{ $slip->id }}, '{{ $book->title }}')"
-                                                        class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-black text-indigo-700 bg-indigo-50 hover:bg-indigo-100 hover:text-indigo-800 border border-indigo-200 hover:border-indigo-300 transition shadow-2xs active:scale-95 cursor-pointer whitespace-nowrap">
-                                                    <svg class="w-3.5 h-3.5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                                                    </svg>
-                                                    <span>Gia hạn (+7 ngày)</span>
-                                                </button>
                                             @elseif($slip->status === 'returned')
                                                 <span class="text-xs text-slate-400 font-mono">Đã hoàn tất</span>
                                             @else
@@ -648,10 +759,14 @@
                     <!-- Modal Body (Data Loaded) -->
                     <div x-show="!detailLoading && slipData" class="space-y-5">
                         <!-- Thông tin metadata của phiếu -->
-                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
+                        <div class="grid grid-cols-2 sm:grid-cols-5 gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200/80 text-xs">
                             <div>
                                 <div class="text-slate-400 font-semibold text-[10px] uppercase">Ngày lập phiếu</div>
                                 <div class="font-bold text-slate-800 font-mono mt-0.5" x-text="slipData ? slipData.borrow_date : ''"></div>
+                            </div>
+                            <div>
+                                <div class="text-slate-400 font-semibold text-[10px] uppercase">Thời hạn mượn</div>
+                                <div class="font-bold text-indigo-700 font-mono mt-0.5" x-text="slipData ? (slipData.borrow_days || 14) + ' ngày' : '14 ngày'"></div>
                             </div>
                             <div>
                                 <div class="text-slate-400 font-semibold text-[10px] uppercase">Ngày duyệt</div>
@@ -713,9 +828,14 @@
 
                         <!-- Ghi chú nếu có -->
                         <template x-if="slipData && slipData.notes">
-                            <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 text-xs">
-                                <span class="text-slate-700 font-semibold uppercase">Ghi chú phiếu:</span>
-                                <p class="text-slate-600 mt-1 whitespace-pre-line" x-text="slipData.notes"></p>
+                            <div class="p-3.5 rounded-xl bg-amber-50/70 border border-amber-200 text-xs">
+                                <div class="flex items-center gap-1.5 font-bold text-amber-900 uppercase text-[11px] mb-1">
+                                    <svg class="w-3.5 h-3.5 text-amber-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"/>
+                                    </svg>
+                                    <span>Ghi chú mượn của độc giả:</span>
+                                </div>
+                                <p class="text-slate-700 whitespace-pre-line bg-white p-2.5 rounded-lg border border-amber-100" x-text="slipData.notes"></p>
                             </div>
                         </template>
 
@@ -727,12 +847,18 @@
                             <div class="flex flex-wrap items-center gap-2">
                                 <template x-if="slipData && slipData.can_renew">
                                     <button type="button"
-                                            @click="requestSlipRenewal(slipData.id, slipData.code)"
-                                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black text-white bg-indigo-600 hover:bg-indigo-700 shadow-2xs transition cursor-pointer active:scale-95">
-                                        <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
-                                        </svg>
-                                        <span>Yêu cầu gia hạn (+7 ngày)</span>
+                                            @click="detailModalOpen = false; openRenewalModal(slipData.id, slipData.code, slipData.due_date, slipData.is_overdue)"
+                                            class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-black shadow-2xs transition cursor-pointer active:scale-95"
+                                            :class="isVipUser ? 'text-amber-950 bg-gradient-to-r from-amber-100 via-amber-200 to-yellow-300 hover:from-amber-200 hover:to-yellow-400 border border-amber-300' : 'text-white bg-indigo-600 hover:bg-indigo-700'">
+                                        <template x-if="isVipUser">
+                                            <span class="text-amber-700">👑</span>
+                                        </template>
+                                        <template x-if="!isVipUser">
+                                            <svg class="w-3.5 h-3.5 text-amber-300" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"/>
+                                            </svg>
+                                        </template>
+                                        <span x-text="isVipUser ? 'Gia hạn VIP (Tới 30 ngày)' : 'Yêu cầu gia hạn (+7 ngày)'"></span>
                                     </button>
                                 </template>
                                 <template x-if="slipData && slipData.renewal_status === 'pending'">
@@ -740,7 +866,7 @@
                                         <svg class="w-3.5 h-3.5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/>
                                         </svg>
-                                        <span>Đang chờ duyệt gia hạn</span>
+                                        <span x-text="'Đang chờ duyệt (+' + (slipData.renewal_days || 7) + 'n)'"></span>
                                     </span>
                                 </template>
                                 <template x-if="slipData && slipData.renewal_status === 'approved'">
@@ -748,7 +874,7 @@
                                         <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
                                         </svg>
-                                        <span>Đã được duyệt gia hạn (+7 ngày)</span>
+                                        <span x-text="'Đã gia hạn (+' + (slipData.renewal_days || 7) + 'n)'"></span>
                                     </span>
                                 </template>
 
@@ -768,6 +894,273 @@
                             </div>
                         </div>
                     </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========================================================================= -->
+        <!-- MODAL GIA HẠN MƯỢN SÁCH (POPUP CHỌN SỐ NGÀY & GỬI ADMIN / THỦ THƯ DUYỆT) -->
+        <!-- ========================================================================= -->
+        <div x-show="renewalModalOpen"
+             x-cloak
+             style="display: none;"
+             class="fixed inset-0 z-50 overflow-y-auto"
+             role="dialog"
+             aria-modal="true">
+            <div class="flex items-center justify-center min-h-screen px-4 pt-4 pb-20 text-center sm:p-0">
+                <!-- Overlay Backdrop -->
+                <div x-show="renewalModalOpen"
+                     x-transition:enter="ease-out duration-300"
+                     x-transition:enter-start="opacity-0"
+                     x-transition:enter-end="opacity-100"
+                     x-transition:leave="ease-in duration-200"
+                     x-transition:leave-start="opacity-100"
+                     x-transition:leave-end="opacity-0"
+                     @click="if(!renewalSubmitting) renewalModalOpen = false"
+                     class="fixed inset-0 transition-opacity bg-slate-900/60 backdrop-blur-sm"></div>
+
+                <span class="hidden sm:inline-block sm:align-middle sm:h-screen" aria-hidden="true">&#8203;</span>
+
+                <!-- Modal Dialog -->
+                <div x-show="renewalModalOpen"
+                     x-transition:enter="ease-out duration-300"
+                     x-transition:enter-start="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                     x-transition:enter-end="opacity-100 translate-y-0 sm:scale-100"
+                     x-transition:leave="ease-in duration-200"
+                     x-transition:leave-start="opacity-100 translate-y-0 sm:scale-100"
+                     x-transition:leave-end="opacity-0 translate-y-4 sm:translate-y-0 sm:scale-95"
+                     class="inline-block w-full max-w-lg p-6 sm:p-7 my-8 overflow-hidden text-left align-middle transition-all transform bg-white shadow-2xl rounded-3xl border border-slate-100 relative">
+
+                    <!-- Close button -->
+                    <button type="button"
+                            :disabled="renewalSubmitting"
+                            @click="renewalModalOpen = false"
+                            class="absolute top-5 right-5 text-slate-400 hover:text-slate-600 p-2 rounded-xl hover:bg-slate-100 transition cursor-pointer">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+
+                    <!-- Header -->
+                    <div class="flex items-start gap-4 pb-5 border-b border-slate-100">
+                        <div class="w-12 h-12 rounded-2xl flex items-center justify-center shrink-0 shadow-sm"
+                             :class="isVipUser ? 'bg-gradient-to-br from-amber-400 to-yellow-500 text-amber-950' : 'bg-gradient-to-br from-indigo-500 to-indigo-700 text-white'">
+                            @if($isVip)
+                                <span class="text-2xl">👑</span>
+                            @else
+                                <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" />
+                                </svg>
+                            @endif
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h3 class="text-lg font-black text-slate-900 tracking-tight">XIN GIA HẠN MƯỢN SÁCH</h3>
+                                @if($isVip)
+                                    <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-amber-100 text-amber-900 border border-amber-300">
+                                        VIP SCHOLAR (1-30 NGÀY)
+                                    </span>
+                                @else
+                                    <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold uppercase tracking-wider bg-indigo-50 text-indigo-700 border border-indigo-200">
+                                        TIÊU CHUẨN (1-7 NGÀY)
+                                    </span>
+                                @endif
+                            </div>
+                            <p class="text-xs text-slate-500 mt-1">
+                                Yêu cầu sẽ được chuyển đến <strong class="text-slate-800">Admin & Thủ thư</strong> phê duyệt trước khi cập nhật hạn mới.
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Body Content -->
+                    <div class="mt-5 space-y-5">
+                        <!-- Thông tin tóm tắt phiếu mượn -->
+                        <div class="p-4 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-2.5">
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-500 font-medium">Phiếu / Đầu sách:</span>
+                                <span class="font-mono font-bold text-slate-900 text-right truncate max-w-[240px]" x-text="renewalSlipTitle"></span>
+                            </div>
+                            <div class="flex items-center justify-between text-xs">
+                                <span class="text-slate-500 font-medium">Hạn trả hiện tại:</span>
+                                <span class="font-mono font-bold text-slate-800" x-text="renewalDueDate || 'Đang cập nhật'"></span>
+                            </div>
+                            <div class="flex items-center justify-between text-xs pt-2 border-t border-slate-200/60">
+                                <span class="text-indigo-700 font-bold flex items-center gap-1">
+                                    <svg class="w-3.5 h-3.5 text-emerald-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                                    </svg>
+                                    Hạn trả mới dự kiến:
+                                </span>
+                                <span class="font-mono font-extrabold text-sm text-emerald-600 bg-emerald-50 px-2.5 py-0.5 rounded-lg border border-emerald-200" x-text="calculatedNewDueDate"></span>
+                            </div>
+                        </div>
+
+                        <!-- Chọn số ngày gia hạn -->
+                        <div class="space-y-3">
+                            <div class="flex items-center justify-between">
+                                <label class="text-xs font-bold uppercase tracking-wider text-slate-700">
+                                    Số ngày gia hạn thêm:
+                                </label>
+                                <span class="font-mono font-black text-indigo-600 text-base">
+                                    +<span x-text="renewalDays"></span> ngày
+                                </span>
+                            </div>
+
+                            <!-- Preset buttons -->
+                            <div class="grid grid-cols-4 gap-2">
+                                @if($isVip)
+                                    <!-- VIP Presets: 7, 14, 21, 30 -->
+                                    <button type="button"
+                                            @click="renewalDays = 7"
+                                            :class="renewalDays == 7 ? 'bg-amber-500 text-white font-black shadow-xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold'"
+                                            class="py-2 text-xs rounded-xl transition cursor-pointer text-center">
+                                        +7 ngày
+                                    </button>
+                                    <button type="button"
+                                            @click="renewalDays = 14"
+                                            :class="renewalDays == 14 ? 'bg-amber-500 text-white font-black shadow-xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold'"
+                                            class="py-2 text-xs rounded-xl transition cursor-pointer text-center">
+                                        +14 ngày
+                                    </button>
+                                    <button type="button"
+                                            @click="renewalDays = 21"
+                                            :class="renewalDays == 21 ? 'bg-amber-500 text-white font-black shadow-xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold'"
+                                            class="py-2 text-xs rounded-xl transition cursor-pointer text-center">
+                                        +21 ngày
+                                    </button>
+                                    <button type="button"
+                                            @click="renewalDays = 30"
+                                            :class="renewalDays == 30 ? 'bg-gradient-to-r from-amber-500 to-yellow-500 text-white font-black shadow-xs' : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border border-amber-300 font-bold'"
+                                            class="py-2 text-xs rounded-xl transition cursor-pointer text-center">
+                                        👑 +30n Max
+                                    </button>
+                                @else
+                                    <!-- Standard Presets: 1, 3, 5, 7 -->
+                                    <button type="button"
+                                            @click="renewalDays = 1"
+                                            :class="renewalDays == 1 ? 'bg-indigo-600 text-white font-black shadow-xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold'"
+                                            class="py-2 text-xs rounded-xl transition cursor-pointer text-center">
+                                        +1 ngày
+                                    </button>
+                                    <button type="button"
+                                            @click="renewalDays = 3"
+                                            :class="renewalDays == 3 ? 'bg-indigo-600 text-white font-black shadow-xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold'"
+                                            class="py-2 text-xs rounded-xl transition cursor-pointer text-center">
+                                        +3 ngày
+                                    </button>
+                                    <button type="button"
+                                            @click="renewalDays = 5"
+                                            :class="renewalDays == 5 ? 'bg-indigo-600 text-white font-black shadow-xs' : 'bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold'"
+                                            class="py-2 text-xs rounded-xl transition cursor-pointer text-center">
+                                        +5 ngày
+                                    </button>
+                                    <button type="button"
+                                            @click="renewalDays = 7"
+                                            :class="renewalDays == 7 ? 'bg-indigo-600 text-white font-black shadow-xs' : 'bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold'"
+                                            class="py-2 text-xs rounded-xl transition cursor-pointer text-center">
+                                        +7n (Tối đa)
+                                    </button>
+                                @endif
+                            </div>
+
+                            <!-- Slider & Input -->
+                            <div class="flex items-center gap-3 pt-1">
+                                <input type="range"
+                                       min="1"
+                                       max="{{ $isVip ? 30 : 7 }}"
+                                       x-model.number="renewalDays"
+                                       class="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+                                <div class="flex items-center gap-1.5 shrink-0">
+                                    <input type="number"
+                                           min="1"
+                                           max="{{ $isVip ? 30 : 7 }}"
+                                           x-model.number="renewalDays"
+                                           @input="if(renewalDays > {{ $isVip ? 30 : 7 }}) renewalDays = {{ $isVip ? 30 : 7 }}; if(renewalDays < 1) renewalDays = 1;"
+                                           class="w-16 px-2.5 py-1.5 text-center font-mono font-bold text-sm rounded-xl border border-slate-300 focus:ring-2 focus:ring-indigo-500 focus:outline-hidden">
+                                    <span class="text-xs font-semibold text-slate-500">ngày</span>
+                                </div>
+                            </div>
+
+                            <div class="text-[11px] space-y-1">
+                                @if($isVip)
+                                    <p class="text-amber-700 font-medium flex items-center gap-1">
+                                        <span>👑</span>
+                                        <span>Đặc quyền VIP: Được lựa chọn gia hạn linh hoạt từ <strong>1 đến 30 ngày</strong> không giới hạn số sách!</span>
+                                    </p>
+                                @else
+                                    <div class="p-2.5 rounded-xl bg-amber-50/80 border border-amber-200 text-amber-900 space-y-1">
+                                        <div class="flex items-center gap-1 font-semibold text-amber-800">
+                                            <svg class="w-3.5 h-3.5 text-amber-600 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                            </svg>
+                                            <span>Quy định độc giả chưa nâng cấp VIP:</span>
+                                        </div>
+                                        <p class="text-[11px] text-amber-800/90 pl-4.5">
+                                            • Số ngày gia hạn: Tối thiểu <strong>1 ngày</strong>, tối đa <strong>7 ngày</strong>.<br>
+                                            • Giới hạn số lượng: Chỉ được gia hạn <strong>tối đa 3 cuốn sách</strong>.
+                                        </p>
+                                    </div>
+                                    <div class="p-3.5 rounded-2xl bg-gradient-to-r from-amber-50 to-yellow-50 border border-amber-200 flex items-start gap-3 mt-2">
+                                        <div class="text-xl shrink-0">👑</div>
+                                        <div class="text-xs text-amber-950">
+                                            <div class="font-bold">Muốn gia hạn dài ngày lên tới 30 ngày?</div>
+                                            <p class="text-[11px] text-amber-800 mt-0.5 leading-relaxed">
+                                                Nâng cấp <strong>Scholar VIP</strong> để được gia hạn tối đa 30 ngày/lượt, mượn 10 cuốn cùng lúc, miễn 100% tiền cọc và x2 điểm EXP!
+                                            </p>
+                                        </div>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+
+                        <!-- Lý do xin gia hạn (Notes) -->
+                        <div class="space-y-1.5">
+                            <label class="text-xs font-semibold text-slate-700">
+                                Lý do gia hạn (không bắt buộc):
+                            </label>
+                            <textarea x-model="renewalReason"
+                                      rows="2"
+                                      placeholder="Ví dụ: Em cần thêm thời gian nghiên cứu tài liệu cho đề tài tốt nghiệp..."
+                                      class="w-full text-xs rounded-xl border-slate-300 shadow-2xs focus:border-indigo-500 focus:ring-indigo-500 placeholder-slate-400 resize-none"></textarea>
+                        </div>
+
+                        <!-- Ghi chú quy trình -->
+                        <div class="p-3 rounded-xl bg-slate-50 text-[11px] text-slate-500 flex items-start gap-2">
+                            <svg class="w-4 h-4 text-indigo-500 shrink-0 mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                            </svg>
+                            <span>Sau khi gửi, phiếu sẽ chuyển sang trạng thái <strong>Chờ duyệt</strong>. Admin hoặc Thủ thư thư viện sẽ thẩm định và phê duyệt cho bạn.</span>
+                        </div>
+                    </div>
+
+                    <!-- Footer buttons -->
+                    <div class="mt-6 pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+                        <button type="button"
+                                :disabled="renewalSubmitting"
+                                @click="renewalModalOpen = false"
+                                class="px-5 py-2.5 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100 transition cursor-pointer">
+                            Hủy bỏ
+                        </button>
+                        <button type="button"
+                                :disabled="renewalSubmitting"
+                                @click="submitRenewalRequest()"
+                                class="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl text-xs font-black uppercase tracking-wider text-white shadow-md hover:shadow-lg transition cursor-pointer active:scale-95 disabled:opacity-60"
+                                :class="isVipUser ? 'bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-600 hover:to-yellow-700' : 'bg-indigo-600 hover:bg-indigo-700'">
+                            <template x-if="renewalSubmitting">
+                                <svg class="w-4 h-4 animate-spin" fill="none" viewBox="0 0 24 24">
+                                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z"></path>
+                                </svg>
+                            </template>
+                            <template x-if="!renewalSubmitting">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+                                </svg>
+                            </template>
+                            <span x-text="renewalSubmitting ? 'ĐANG GỬI...' : 'GỬI YÊU CẦU GIA HẠN'"></span>
+                        </button>
+                    </div>
+
                 </div>
             </div>
         </div>
@@ -804,4 +1197,20 @@
             }
         }
     </style>
+
+    @push('scripts')
+    <script>
+        document.addEventListener('click', function(e) {
+            const btn = e.target.closest('[data-action="open-renewal-modal"]');
+            if (!btn) return;
+            const slipId = btn.getAttribute('data-slip-id');
+            const slipCode = btn.getAttribute('data-slip-code');
+            const dueDate = btn.getAttribute('data-due-date') || '';
+            const isOverdue = btn.getAttribute('data-is-overdue') === '1';
+            if (window.openRenewalModal) {
+                window.openRenewalModal(slipId, slipCode, dueDate, isOverdue);
+            }
+        });
+    </script>
+    @endpush
 </x-app-layout>

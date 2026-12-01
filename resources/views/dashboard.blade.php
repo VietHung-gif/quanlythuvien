@@ -26,7 +26,7 @@
                 <div class="relative z-10">
                     <div class="text-xs font-semibold text-indigo-600 uppercase tracking-wider mb-1.5">
                         @if(Auth::user()->role === 'admin')
-                            [ QUẢN TRỊ VIÊN HỆ THỐNG // {{ strtoupper(Auth::user()->name) }} ]
+                            [ QUẢN TRỊ VIÊN HỆ THỐNG aka {{ strtoupper(Auth::user()->name) }} ]
                         @elseif(Auth::user()->role === 'librarian')
                             [ THỦ THƯ VẬN HÀNH // {{ strtoupper(Auth::user()->name) }} ]
                         @else

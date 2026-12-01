@@ -14,12 +14,13 @@
        class="relative bg-slate-50 aspect-[3/4] p-4 flex items-center justify-center border-b border-slate-100 overflow-hidden block group/cover {{ $isOutOfStock ? 'cursor-not-allowed pointer-events-none' : 'cursor-pointer' }}" 
        title="{{ $book->title }}">
         
-        <img src="{{ Str::startsWith($book->cover_image, ['http://', 'https://']) ? $book->cover_image : ($book->cover_image ? asset('storage/' . ltrim($book->cover_image, '/')) : asset('images/covers/default.jpg')) }}" 
+        <img src="{{ $book->cover_url }}" 
              alt="{{ $book->title }}" 
              loading="lazy"
-             onerror="this.onerror=null; this.src='{{ asset('images/covers/default.jpg') }}';"
-             style="transform: translateZ(0); backface-visibility: hidden;"
-             class="w-auto h-full max-h-full object-contain rounded-sm shadow-md {{ $isOutOfStock ? 'opacity-60' : 'group-hover/cover:scale-105' }} transition-transform duration-300" />
+             onload="if (!this.dataset.fallbackApplied && ((this.naturalWidth > 0 && this.naturalWidth < 250) || (this.naturalHeight > 0 && this.naturalHeight < 350))) { this.dataset.fallbackApplied = '1'; this.src = '{{ $book->local_cover_url }}'; }"
+             onerror="if (!this.dataset.fallbackApplied) { this.dataset.fallbackApplied = '1'; this.src = '{{ $book->local_cover_url }}'; }"
+             style="image-rendering: -webkit-optimize-contrast; transform: translateZ(0); backface-visibility: hidden;"
+             class="w-auto h-full max-w-full max-h-full object-contain rounded-md shadow-md {{ $isOutOfStock ? 'opacity-60' : 'group-hover/cover:scale-105' }} transition-transform duration-300" />
 
         <!-- Tag thể loại góc trên bên trái -->
         @if($book->category)

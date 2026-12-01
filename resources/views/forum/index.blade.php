@@ -65,7 +65,7 @@
                             <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
                             </svg>
-                            <span>+ ĐĂNG BÀI VIẾT MỚI</span>
+                            <span>ĐĂNG BÀI VIẾT MỚI</span>
                         </button>
                     @else
                         <a href="{{ route('login') }}" 
@@ -506,17 +506,34 @@
                                     <input type="hidden" name="book_id" :value="selectedBookId">
 
                                     <!-- 1. TRẠNG THÁI KHI CHƯA CHỌN SÁCH: Ô INPUT TÌM KIẾM & DROPDOWN GỢI Ý -->
-                                    <div x-show="!selectedBook" class="relative" @click.away="open = false">
+                                    <div x-show="!selectedBook" class="relative" @click.away="open = false; hoveredBook = null">
                                         <input type="text"
                                                x-model="searchQuery"
                                                @focus="open = true"
                                                @input="open = true"
-                                               @keydown.escape="open = false"
+                                               @keydown.escape="open = false; hoveredBook = null"
                                                placeholder="Gõ tên sách hoặc tác giả để tìm nhanh..."
                                                class="h-11 w-full bg-slate-50 border-2 border-slate-200 focus:bg-white focus:border-blue-600 rounded-xl px-4 text-xs font-bold text-slate-900 placeholder:text-slate-400 outline-none transition">
 
+                                        <!-- Thẻ xem trước ảnh bìa khi di chuột vào tên sách -->
+                                        <div x-show="open && hoveredBook"
+                                             x-transition:enter="transition ease-out duration-150"
+                                             x-transition:enter-start="opacity-0 scale-95"
+                                             x-transition:enter-end="opacity-100 scale-100"
+                                             class="hidden sm:block absolute right-full mr-3 top-full mt-1.5 w-44 bg-white border-2 border-blue-200 rounded-2xl shadow-2xl p-2.5 pointer-events-none z-[60]"
+                                             style="display: none;">
+                                            <div class="w-full h-48 rounded-xl overflow-hidden bg-slate-100 border border-slate-100">
+                                                <img :src="hoveredBook ? hoveredBook.cover_url : ''"
+                                                     :alt="hoveredBook ? hoveredBook.title : ''"
+                                                     class="w-full h-full object-cover">
+                                            </div>
+                                            <div class="mt-2 text-xs font-bold text-slate-900 line-clamp-2 leading-snug" x-text="hoveredBook ? hoveredBook.title : ''"></div>
+                                            <div class="text-[11px] text-slate-500 truncate mt-0.5" x-text="hoveredBook ? ('✍️ ' + (hoveredBook.author || 'Chưa rõ')) : ''"></div>
+                                        </div>
+
                                         <!-- Danh sách kết quả gợi ý xổ xuống (Dropdown Panel) -->
                                         <div x-show="open"
+                                             @mouseleave="hoveredBook = null"
                                              x-transition:enter="transition ease-out duration-150"
                                              x-transition:enter-start="opacity-0 translate-y-1"
                                              x-transition:enter-end="opacity-100 translate-y-0"
@@ -527,6 +544,7 @@
                                              style="display: none;">
                                             <template x-for="book in filteredBooks" :key="book.id">
                                                 <div @click="selectBook(book)"
+                                                     @mouseenter="hoveredBook = book"
                                                      class="hover:bg-blue-50 hover:text-blue-700 rounded-lg p-2 transition cursor-pointer flex items-center justify-between gap-2 group">
                                                     <div class="min-w-0 flex-1">
                                                         <div class="font-bold text-xs text-slate-900 group-hover:text-blue-700 truncate" x-text="book.title"></div>
@@ -633,11 +651,13 @@
                 open: false,
                 searchQuery: '',
                 selectedBook: null,
+                hoveredBook: null,
                 books: {{ Js::from($books->map(fn($b) => [
                     'id' => $b->id,
                     'title' => $b->title,
                     'author' => $b->author,
                     'quantity' => $b->quantity ?? 0,
+                    'cover_url' => $b->cover_url,
                 ])) }},
 
                 get selectedBookId() {
@@ -676,12 +696,14 @@
 
                 selectBook(book) {
                     this.selectedBook = book;
+                    this.hoveredBook = null;
                     this.open = false;
                     this.searchQuery = '';
                 },
 
                 clearBook() {
                     this.selectedBook = null;
+                    this.hoveredBook = null;
                     this.searchQuery = '';
                     this.open = false;
                 }

@@ -8,13 +8,13 @@
             <!-- Cột Thông Tin Thương Hiệu -->
             <div class="md:col-span-2">
                 <div class="flex items-center gap-3">
-                    <div class="w-12 h-12 rounded-2xl bg-black border border-slate-800 p-1 flex items-center justify-center shadow-sm overflow-hidden shrink-0 ring-1 ring-white/10">
+                    <div class="w-14 h-14 rounded-2xl bg-white border border-slate-200/90 p-0.5 flex items-center justify-center shadow-xs overflow-hidden shrink-0 ring-1 ring-slate-100">
                         <img src="{{ asset('images/logo-2p.png') }}" alt="Logo Tiểu Đội 2P" class="w-full h-full object-contain rounded-xl select-none hover:scale-105 transition duration-300">
                     </div>
                     <div>
                         <span class="font-montserrat font-black uppercase text-lg tracking-normal leading-snug py-0.5 block">
                             <span class="text-slate-900">TIỂU ĐỘI</span>
-                            <span class="ml-1 text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-cyan-500 inline-block pr-1.5 font-black">2P</span>
+                            <span class="ml-1 text-transparent bg-clip-text bg-gradient-to-r from-red-600 via-rose-500 to-amber-500 inline-block pr-1.5 font-black">2P</span>
                         </span>
                         <span class="font-inter block text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mt-1">
                             Hệ Thống Quản Lý Thư Viện Số
@@ -54,7 +54,9 @@
                 </h4>
                 <ul class="space-y-2 text-xs sm:text-sm">
                     @auth
-                        <li><a href="{{ route('dashboard') }}" class="text-slate-600 hover:text-indigo-600 transition">Control Panel</a></li>
+                        @if(in_array(Auth::user()->role, ['admin', 'librarian']))
+                            <li><a href="{{ route('dashboard') }}" class="text-slate-600 hover:text-indigo-600 transition">Control Panel</a></li>
+                        @endif
                         <li><a href="{{ route('borrows.my') }}" class="text-slate-600 hover:text-indigo-600 transition">Sách Đang Mượn Của Tôi</a></li>
                         <li><a href="{{ route('profile.edit') }}" class="text-slate-600 hover:text-indigo-600 transition">Hồ Sơ Cá Nhân</a></li>
                     @else

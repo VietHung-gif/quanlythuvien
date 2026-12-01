@@ -49,8 +49,13 @@ Route::redirect('/home', '/');
 Route::get('/categories', [CategoryController::class, 'index'])->name('categories.index');
 Route::get('/categories/{category}', [CategoryController::class, 'show'])->whereNumber('category')->name('categories.show');
 
+// Trợ lý ảo AI Gemini Chatbox (Trang chat & API giao tiếp)
+Route::get('/chatbot', [ChatbotController::class, 'index'])->name('chatbot');
+Route::post('/chatbot/send', [ChatbotController::class, 'send'])->middleware('throttle:20,1')->name('chatbot.send');
+Route::post('/chatbot/reset', [ChatbotController::class, 'reset'])->name('chatbot.reset');
 Route::post('/chatbot/message', [ChatbotController::class, 'handle'])->middleware('throttle:30,1')->name('chatbot.message');
 Route::post('/chatbot/clear', [ChatbotController::class, 'clearHistory'])->name('chatbot.clear');
+Route::post('/chatbot/borrow-quick', [ChatbotController::class, 'borrowQuick'])->middleware('auth')->name('chatbot.borrow-quick');
 
 // =========================================================================
 // PHÂN HỆ: KHU GIẢI TRÍ TRI THỨC & THỬ THÁCH ĐỌC SÁCH (READING QUESTS HUB)
@@ -111,7 +116,12 @@ Route::middleware(['auth', 'role:admin'])->group(function () {
     // Quản lý thành viên / phân quyền hệ thống (RBAC) & Nhật ký kiểm toán (Audit Logs)
     Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('/users', [AdminUserController::class, 'index'])->name('users.index');
+        Route::get('/users/{user}', [AdminUserController::class, 'show'])->whereNumber('user')->name('users.show');
+        Route::post('/users/{user}/adjust-balance', [AdminUserController::class, 'adjustBalance'])->whereNumber('user')->name('users.adjust-balance');
+        Route::post('/users/{user}/reset-password', [AdminUserController::class, 'resetPassword'])->whereNumber('user')->name('users.reset-password');
         Route::patch('/users/{user}/role', [AdminUserController::class, 'updateRole'])->whereNumber('user')->name('users.update-role');
+        Route::patch('/users/{user}/quick-update', [AdminUserController::class, 'quickUpdate'])->whereNumber('user')->name('users.quick-update');
+        Route::post('/users/batch-quick-update', [AdminUserController::class, 'batchQuickUpdate'])->name('users.batch-quick-update');
         Route::delete('/users/{user}', [AdminUserController::class, 'destroy'])->whereNumber('user')->name('users.destroy');
         Route::get('/audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
     });
@@ -184,6 +194,7 @@ Route::middleware('auth')->group(function () {
 
     // Độc giả: Xem danh sách sách cá nhân đang mượn & gửi yêu cầu mượn trực tuyến / xin gia hạn
     Route::get('/my-borrows', [BorrowController::class, 'myBorrows'])->name('borrows.my');
+    Route::get('/borrow-history', [BorrowController::class, 'myBorrows'])->name('borrow.history');
     Route::post('/books/{book}/request-borrow', [BorrowController::class, 'requestBorrow'])->name('borrows.request');
     Route::delete('/my-borrows/{borrow}/cancel', [BorrowController::class, 'cancelRequest'])->name('borrows.cancel');
     Route::post('/borrows/{borrow}/request-renewal', [BorrowController::class, 'requestRenewal'])->whereNumber('borrow')->name('borrows.request-renewal');

@@ -254,7 +254,20 @@
 
                     <!-- CỘT PHẢI: BẢNG TỔNG KẾT VÀ FORM ĐĂNG KÝ MƯỢN (5 COLS) -->
                     <div class="lg:col-span-5 space-y-4">
-                        <div class="bg-white rounded-3xl border-2 border-slate-200 p-6 sm:p-7 shadow-xs space-y-6">
+                        <div class="bg-white rounded-3xl border-2 border-slate-200 p-6 sm:p-7 shadow-xs space-y-6"
+                             x-data="{
+                                 borrowDays: {{ $borrowDays }},
+                                 maxDays: {{ $borrowDays }},
+                                 getDueDate() {
+                                     const d = new Date();
+                                     const days = parseInt(this.borrowDays) || 14;
+                                     d.setDate(d.getDate() + days);
+                                     const day = String(d.getDate()).padStart(2, '0');
+                                     const month = String(d.getMonth() + 1).padStart(2, '0');
+                                     const year = d.getFullYear();
+                                     return `${day}/${month}/${year}`;
+                                 }
+                             }">
                             <div>
                                 <h2 class="font-black text-xl text-slate-900 tracking-tight flex items-center gap-2">
                                     <svg class="w-5 h-5 text-indigo-600" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
@@ -296,19 +309,67 @@
                                 </div>
                             </div>
 
-                            <!-- BẢNG TÍNH TOÁN ĐĂNG KÝ -->
-                            <div class="space-y-3 pt-2 border-t border-slate-100 text-sm">
+                            <!-- BẢNG TÍNH TOÁN ĐĂNG KÝ & CHỌN SỐ NGÀY MƯỢN -->
+                            <div class="space-y-3.5 pt-2 border-t border-slate-100 text-sm">
                                 <div class="flex items-center justify-between">
                                     <span class="text-slate-600 font-medium">Tổng số lượng sách:</span>
                                     <span class="font-black text-slate-900 text-base">{{ $totalBooks }} cuốn</span>
                                 </div>
-                                <div class="flex items-center justify-between">
-                                    <span class="text-slate-600 font-medium">Thời hạn mượn:</span>
-                                    <span class="font-bold text-indigo-600">{{ $borrowDays }} ngày</span>
+
+                                <!-- KHỐI LỰA CHỌN SỐ NGÀY MƯỢN SÁCH -->
+                                <div class="p-3.5 rounded-2xl bg-indigo-50/60 border border-indigo-100 space-y-2.5">
+                                    <div class="flex items-center justify-between">
+                                        <div>
+                                            <span class="text-slate-800 font-bold block text-xs uppercase tracking-wide">Số ngày mượn sách:</span>
+                                            <span class="text-[11px] text-slate-500 font-normal">Hạn mức tài khoản: 1 - {{ $borrowDays }} ngày</span>
+                                        </div>
+                                        <div class="flex items-center gap-1.5">
+                                            <input type="number" 
+                                                   min="1" 
+                                                   max="{{ $borrowDays }}" 
+                                                   x-model.number="borrowDays" 
+                                                   @input="if(borrowDays > {{ $borrowDays }}) borrowDays = {{ $borrowDays }}; if(borrowDays < 1) borrowDays = 1;"
+                                                   class="w-18 text-center font-black text-indigo-700 bg-white border border-indigo-200 rounded-xl px-2 py-1.5 text-sm focus:border-indigo-500 focus:ring-indigo-500 shadow-2xs">
+                                            <span class="text-xs font-bold text-slate-700">ngày</span>
+                                        </div>
+                                    </div>
+                                    <!-- Nút bấm chọn nhanh các mốc -->
+                                    <div class="flex flex-wrap items-center gap-1.5 pt-1 border-t border-indigo-100/70">
+                                        <span class="text-[10px] uppercase font-bold text-slate-400 mr-1">Mốc nhanh:</span>
+                                        <button type="button" 
+                                                @click="borrowDays = 7" 
+                                                class="px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer"
+                                                :class="borrowDays == 7 ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs' : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-200'">
+                                            7 ngày
+                                        </button>
+                                        <button type="button" 
+                                                @click="borrowDays = 14" 
+                                                class="px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer"
+                                                :class="borrowDays == 14 ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs' : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-200'">
+                                            14 ngày
+                                        </button>
+                                        @if($isVip)
+                                            <button type="button" 
+                                                    @click="borrowDays = 21" 
+                                                    class="px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer"
+                                                    :class="borrowDays == 21 ? 'bg-indigo-600 text-white border-indigo-600 shadow-2xs' : 'bg-white text-slate-700 hover:bg-slate-100 border-slate-200'">
+                                                21 ngày
+                                            </button>
+                                            <button type="button" 
+                                                    @click="borrowDays = 30" 
+                                                    class="px-2.5 py-1 rounded-lg text-xs font-bold border transition cursor-pointer"
+                                                    :class="borrowDays == 30 ? 'bg-amber-600 text-white border-amber-600 shadow-2xs' : 'bg-amber-50 text-amber-800 hover:bg-amber-100 border-amber-200'">
+                                                30 ngày (VIP)
+                                            </button>
+                                        @endif
+                                    </div>
                                 </div>
+
                                 <div class="flex items-center justify-between">
                                     <span class="text-slate-600 font-medium">Hạn trả dự kiến:</span>
-                                    <span class="font-bold text-slate-900">{{ \Carbon\Carbon::now()->addDays($borrowDays)->format('d/m/Y') }}</span>
+                                    <span class="font-bold text-indigo-600 font-mono text-sm" x-text="getDueDate()">
+                                        {{ \Carbon\Carbon::now()->addDays($borrowDays)->format('d/m/Y') }}
+                                    </span>
                                 </div>
                                 <div class="flex items-center justify-between pt-2 border-t border-dashed border-slate-200">
                                     <div>
@@ -336,6 +397,7 @@
                             <!-- FORM ĐĂNG KÝ MƯỢN TỔNG (ĐÃ BỎ TRƯỜNG SỐ ĐIỆN THOẠI THEO YÊU CẦU) -->
                             <form method="POST" action="{{ route('borrow.create') }}">
                                 @csrf
+                                <input type="hidden" name="borrow_days" :value="borrowDays">
 
                                 <div class="mb-2">
                                     <label for="borrow_notes" class="block text-xs font-bold uppercase tracking-wider text-slate-700 mb-1">

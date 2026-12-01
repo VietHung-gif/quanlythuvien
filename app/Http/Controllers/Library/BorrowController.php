@@ -96,14 +96,16 @@ class BorrowController extends Controller
      */
     public function myBorrows(Request $request): View
     {
-        $userId = $request->user()->id;
+        $user = $request->user();
+        $isVip = $user ? $user->isVip() : false;
+        $maxRenewalDays = $user ? $user->maxRenewalDays() : 7;
 
-        $borrows = BorrowRecord::with('book')
-            ->where('user_id', $userId)
+        $borrows = BorrowRecord::with(['book.category', 'user'])
+            ->where('user_id', $user->id)
             ->latest('borrow_date')
             ->paginate(10);
 
-        return view('borrows.my-borrows', compact('borrows'));
+        return view('borrows.my-borrows', compact('borrows', 'user', 'isVip', 'maxRenewalDays'));
     }
 
     /**
@@ -517,7 +519,9 @@ class BorrowController extends Controller
                     ->with('error', "Bạn hiện đang mượn cuốn sách \"{$lockedBook->title}\" và chưa hoàn trả!");
             }
 
-            $dueDays = method_exists($user, 'borrowDurationDays') ? $user->borrowDurationDays() : 14;
+            $maxDays = method_exists($user, 'borrowDurationDays') ? $user->borrowDurationDays() : ($user->isVip() ? 30 : 14);
+            $requestedDays = (int) $request->input('borrow_days', 0);
+            $dueDays = ($requestedDays > 0 && $requestedDays <= $maxDays) ? $requestedDays : $maxDays;
 
             BorrowRecord::create([
                 'book_id' => $lockedBook->id,
@@ -565,8 +569,10 @@ class BorrowController extends Controller
     }
 
     /**
-     * Dành cho độc giả: Gửi yêu cầu xin gia hạn mượn sách thêm 7 ngày (chờ Admin/Thủ thư duyệt).
-     * Yêu cầu: status == 'borrowing', chưa quá hạn, mỗi phiếu chỉ gửi yêu cầu 1 lần (renewal_status == 'none').
+     * Dành cho độc giả: Gửi yêu cầu xin gia hạn mượn sách (chờ Admin / Thủ thư duyệt).
+     * - Độc giả chưa nâng cấp VIP: tối đa thêm 7 ngày
+     * - Độc giả đã nâng cấp VIP: tối đa lên tới 30 ngày
+     * Mọi yêu cầu đều phải chờ Admin / Thủ thư duyệt (renewal_status = 'pending').
      */
     public function requestRenewal(Request $request, $borrow): JsonResponse|RedirectResponse
     {
@@ -592,6 +598,12 @@ class BorrowController extends Controller
             abort(403, 'Bạn không có quyền thao tác trên phiếu mượn này.');
         }
 
+        // Xác định đối tượng độc giả mượn sách & kiểm tra đặc quyền VIP
+        $borrowUser = $record->user ?? ($record->user_id ? User::find($record->user_id) : $user);
+        $isVip = $borrowUser && method_exists($borrowUser, 'isVip') ? $borrowUser->isVip() : false;
+        $maxAllowedDays = $isVip ? 30 : 7;
+        $maxRenewals = $borrowUser && method_exists($borrowUser, 'maxRenewalsAllowed') ? $borrowUser->maxRenewalsAllowed() : 1;
+
         // 2. Chỉ được gia hạn khi đang ở trạng thái mượn
         $isBorrowing = in_array($record->status, ['borrowing', 'approved'])
                     || (isset($record->borrow_status) && $record->borrow_status === 'Đã mượn');
@@ -612,7 +624,7 @@ class BorrowController extends Controller
                 : redirect()->back()->with('error', $msg);
         }
 
-        // 3. Nếu sách đã bị quá hạn thì không cho gia hạn
+        // 3. Kiểm tra xem sách đã hết hạn hay chưa (hệ thống cho phép xin gia hạn cả khi đã hết hạn và chờ Admin duyệt)
         $isOverdue = false;
         if ($record instanceof BorrowRecord && method_exists($record, 'isOverdue')) {
             $isOverdue = $record->isOverdue();
@@ -620,17 +632,9 @@ class BorrowController extends Controller
             $isOverdue = Carbon::parse($record->due_date)->startOfDay()->isPast();
         }
 
-        if ($isOverdue) {
-            $msg = 'Sách đã quá hạn trả! Vui lòng mang sách đến quầy thư viện để hoàn trả và thanh toán phí phạt.';
-
-            return $request->wantsJson() || $request->ajax()
-                ? response()->json(['success' => false, 'message' => $msg], 422)
-                : redirect()->back()->with('error', $msg);
-        }
-
-        // 4. Kiểm tra xem đã được gia hạn trước đó chưa (tối đa 1 lần)
-        if (($record->renewed_times ?? 0) >= 1 || $record->renewal_status === 'approved' || str_contains($record->notes ?? '', '[Đồng ý gia hạn]') || str_contains($record->notes ?? '', '[Gia hạn]')) {
-            $msg = 'Mỗi lượt mượn chỉ được phép gia hạn tối đa 1 lần (+7 ngày)!';
+        // 4. Kiểm tra số lần gia hạn (VIP tối đa 2 lần, Thường tối đa 1 lần)
+        if (($record->renewed_times ?? 0) >= $maxRenewals) {
+            $msg = "Mỗi lượt mượn chỉ được phép gia hạn tối đa {$maxRenewals} lần!";
 
             return $request->wantsJson() || $request->ajax()
                 ? response()->json(['success' => false, 'message' => $msg], 422)
@@ -646,21 +650,94 @@ class BorrowController extends Controller
                 : redirect()->back()->with('error', $msg);
         }
 
-        // 6. Cập nhật trạng thái yêu cầu gia hạn: pending
+        // 6. Xử lý và thẩm định số ngày gia hạn xin cấp
+        // Mặc định nếu không truyền số ngày: Standard = 7 ngày, VIP = 30 ngày (hoặc giá trị gửi lên)
+        $requestedDays = (int) $request->input('renewal_days', $request->input('days', $maxAllowedDays));
+        if ($requestedDays <= 0) {
+            $requestedDays = $maxAllowedDays;
+        }
+
+        // Thẩm định giới hạn số ngày theo phân hạng hội viên:
+        // Độc giả chưa VIP: tối thiểu 1 ngày, tối đa 7 ngày
+        // Độc giả VIP: tối thiểu 1 ngày, tối đa 30 ngày
+        if (! $isVip) {
+            if ($requestedDays < 1 || $requestedDays > 7) {
+                $msg = 'Độc giả chưa đăng ký VIP chỉ được chọn số ngày gia hạn từ 1 đến 7 ngày! Hãy nâng cấp VIP để gia hạn lên tới 30 ngày.';
+
+                return $request->wantsJson() || $request->ajax()
+                    ? response()->json(['success' => false, 'message' => $msg], 422)
+                    : redirect()->back()->with('error', $msg);
+            }
+
+            // RÀNG BUỘC NGHIỆP VỤ: Độc giả chưa đăng ký VIP chỉ được gia hạn tối đa 3 cuốn sách
+            $requestedBookCount = 1;
+            if ($record instanceof Borrow) {
+                $requestedBookCount = (int) ($record->total_quantity ?: ($record->details()->sum('quantity') ?: 1));
+            } elseif ($record instanceof BorrowRecord) {
+                $requestedBookCount = (int) ($record->quantity ?: 1);
+            }
+
+            // Đếm tổng số cuốn sách đã được duyệt gia hạn hoặc đang chờ duyệt gia hạn của độc giả này
+            $renewedBooksQuery = BorrowRecord::where('user_id', $borrowUser->id)
+                ->whereIn('status', ['pending', 'borrowing'])
+                ->where(function ($q) {
+                    $q->where('renewal_status', 'pending')
+                        ->orWhere('renewal_status', 'approved')
+                        ->orWhere('renewed_times', '>', 0);
+                });
+
+            if ($record instanceof BorrowRecord) {
+                $renewedBooksQuery->where('id', '!=', $record->id);
+            } elseif ($record instanceof Borrow) {
+                $slipBookIds = $record->details()->pluck('book_id')->toArray();
+                $renewedBooksQuery->whereNotIn('book_id', $slipBookIds);
+            }
+
+            $currentRenewedCount = (int) $renewedBooksQuery->sum('quantity');
+
+            if (($currentRenewedCount + $requestedBookCount) > 3) {
+                $msg = "Độc giả chưa đăng ký VIP chỉ được phép gia hạn tối đa 3 cuốn sách! Hiện tại bạn đã có {$currentRenewedCount} cuốn sách đã hoặc đang chờ duyệt gia hạn (yêu cầu thêm {$requestedBookCount} cuốn này sẽ vượt quá 3 cuốn). Vui lòng nâng cấp VIP để gia hạn không giới hạn!";
+
+                return $request->wantsJson() || $request->ajax()
+                    ? response()->json(['success' => false, 'message' => $msg], 422)
+                    : redirect()->back()->with('error', $msg);
+            }
+        } else {
+            // Đối với độc giả VIP: Tối thiểu 1 ngày, tối đa 30 ngày
+            if ($requestedDays < 1 || $requestedDays > 30) {
+                $msg = 'Độc giả VIP được quyền gia hạn sách từ 1 đến tối đa 30 ngày!';
+
+                return $request->wantsJson() || $request->ajax()
+                    ? response()->json(['success' => false, 'message' => $msg], 422)
+                    : redirect()->back()->with('error', $msg);
+            }
+        }
+
+        $reason = trim((string) $request->input('reason', $request->input('notes', '')));
+        $reasonNote = $reason !== '' ? " (Lý do: {$reason})" : '';
+
+        // 7. Cập nhật trạng thái yêu cầu gia hạn: pending (Luôn chờ Admin/Thủ thư duyệt)
         $now = Carbon::now();
+        $overdueNote = $isOverdue ? ' (Sách đã hết hạn mượn)' : '';
+        $vipBadgeNote = $isVip ? ' [VIP]' : '';
+
         $record->update([
             'renewal_status' => 'pending',
+            'renewal_days' => $requestedDays,
             'renewal_requested_at' => $now,
-            'notes' => ($record->notes ? $record->notes."\n" : '')."[Yêu cầu gia hạn]: Độc giả {$user->name} đã gửi yêu cầu gia hạn +7 ngày lúc ".$now->format('d/m/Y H:i'),
+            'notes' => ($record->notes ? $record->notes."\n" : '')."[Yêu cầu gia hạn{$vipBadgeNote}{$overdueNote}]: Độc giả {$user->name} đã gửi yêu cầu gia hạn thêm {$requestedDays} ngày{$reasonNote} lúc ".$now->format('d/m/Y H:i'),
         ]);
 
         // Đồng bộ sang bảng đối ứng nếu có
         if ($record instanceof Borrow) {
+            $bookIds = $record->details()->pluck('book_id')->toArray();
             BorrowRecord::where('user_id', $user->id)
-                ->where('status', 'borrowing')
+                ->whereIn('book_id', $bookIds)
+                ->whereIn('status', ['pending', 'borrowing'])
                 ->where('renewal_status', 'none')
                 ->update([
                     'renewal_status' => 'pending',
+                    'renewal_days' => $requestedDays,
                     'renewal_requested_at' => $now,
                 ]);
         } elseif ($record instanceof BorrowRecord && $record->user_id) {
@@ -669,6 +746,7 @@ class BorrowController extends Controller
                 ->whereHas('details', fn ($q) => $q->where('book_id', $record->book_id))
                 ->update([
                     'renewal_status' => 'pending',
+                    'renewal_days' => $requestedDays,
                     'renewal_requested_at' => $now,
                 ]);
         }
@@ -677,23 +755,32 @@ class BorrowController extends Controller
         $bookTitle = $record instanceof BorrowRecord ? ($record->book->title ?? 'Sách') : ($record->code ?? 'Phiếu mượn #'.$record->id);
         AuditLogger::log(
             action: 'REQUEST_RENEWAL',
-            description: "Độc giả {$user->name} đã gửi yêu cầu gia hạn thêm 7 ngày cho \"{$bookTitle}\".",
+            description: "Độc giả {$user->name}".($isVip ? ' (VIP)' : '')." đã gửi yêu cầu gia hạn{$overdueNote} thêm {$requestedDays} ngày cho \"{$bookTitle}\" (Chờ Admin / Thủ thư duyệt).{$reasonNote}",
             targetType: get_class($record),
             targetId: $record->id,
             oldValues: ['renewal_status' => 'none'],
-            newValues: ['renewal_status' => 'pending', 'renewal_requested_at' => $now->toDateTimeString()]
+            newValues: ['renewal_status' => 'pending', 'renewal_days' => $requestedDays, 'renewal_requested_at' => $now->toDateTimeString(), 'is_overdue' => $isOverdue]
         );
 
-        $msg = 'Đã gửi yêu cầu gia hạn (+7 ngày) đến Ban Quản Trị thành công!';
+        $msg = $isOverdue
+            ? "Đã gửi yêu cầu gia hạn cho sách đã hết hạn (+{$requestedDays} ngày) thành công! Vui lòng chờ Admin hoặc Thủ thư phê duyệt."
+            : "Đã gửi yêu cầu gia hạn (+{$requestedDays} ngày) thành công! Vui lòng chờ Admin hoặc Thủ thư phê duyệt.";
 
         return $request->wantsJson() || $request->ajax()
-            ? response()->json(['success' => true, 'message' => $msg, 'renewal_status' => 'pending', 'borrow_id' => $record->id])
+            ? response()->json([
+                'success' => true,
+                'message' => $msg,
+                'renewal_status' => 'pending',
+                'renewal_days' => $requestedDays,
+                'borrow_id' => $record->id,
+                'is_overdue' => $isOverdue,
+            ])
             : redirect()->back()->with('success', $msg);
     }
 
     /**
-     * Dành cho Admin / Thủ thư: Phê duyệt yêu cầu gia hạn sách (+7 ngày).
-     * Cộng thêm 7 ngày vào due_date, chuyển renewal_status = 'approved', tăng renewed_times = 1, ghi log nhật ký phiếu.
+     * Dành cho Admin / Thủ thư: Phê duyệt yêu cầu gia hạn sách.
+     * Cộng thêm số ngày xin gia hạn vào due_date, chuyển renewal_status = 'approved', tăng renewed_times = 1, ghi log nhật ký phiếu.
      */
     public function approveRenewal(Request $request, $borrow): JsonResponse|RedirectResponse
     {
@@ -717,18 +804,37 @@ class BorrowController extends Controller
                 : redirect()->back()->with('error', $msg);
         }
 
+        // Xác định số ngày gia hạn: ưu tiên request của admin, nếu không lấy từ record->renewal_days, fallback 7
+        $borrowUser = $record->user ?? ($record->user_id ? User::find($record->user_id) : null);
+        $isVip = $borrowUser && method_exists($borrowUser, 'isVip') ? $borrowUser->isVip() : false;
+        $maxAllowed = $isVip ? 30 : 7;
+
+        $daysToExtend = (int) ($request->input('renewal_days') ?: ($record->renewal_days ?: 7));
+        if ($daysToExtend <= 0) {
+            $daysToExtend = 7;
+        }
+        if ($daysToExtend > $maxAllowed) {
+            $daysToExtend = $maxAllowed;
+        }
+
         $currentDueDate = Carbon::parse($record->due_date ?: Carbon::now());
-        $newDueDate = $currentDueDate->copy()->addDays(7);
+        // Nếu sách đã quá hạn so với hiện tại, tính gia hạn từ hôm nay để đảm bảo hạn mới hợp lệ
+        $baseDate = $currentDueDate->startOfDay()->isPast() ? Carbon::now()->startOfDay() : $currentDueDate->startOfDay();
+        $newDueDate = $baseDate->copy()->addDays($daysToExtend);
         $now = Carbon::now();
+        $roleTitle = $admin->role === 'admin' ? 'Quản trị viên' : 'Thủ thư';
 
         $record->update([
             'due_date' => $newDueDate->toDateString(),
             'renewal_status' => 'approved',
+            'renewal_days' => $daysToExtend,
             'renewed_times' => ($record->renewed_times ?? 0) + 1,
-            'notes' => ($record->notes ? $record->notes."\n" : '')."[Đồng ý gia hạn]: Thủ thư {$admin->name} đã duyệt gia hạn thêm 7 ngày đến ".$newDueDate->format('d/m/Y').' lúc '.$now->format('d/m/Y H:i'),
+            'fine_amount' => 0,
+            'fine_status' => 'none',
+            'notes' => ($record->notes ? $record->notes."\n" : '')."[Đồng ý gia hạn]: {$roleTitle} {$admin->name} đã duyệt gia hạn thêm {$daysToExtend} ngày đến ".$newDueDate->format('d/m/Y').' lúc '.$now->format('d/m/Y H:i'),
         ]);
 
-        // Đồng bộ sang bảng borrows mẹ nếu có
+        // Đồng bộ sang bảng đối ứng nếu có
         if ($record instanceof BorrowRecord && $record->user_id) {
             Borrow::where('user_id', $record->user_id)
                 ->whereIn('status', ['approved', 'borrowing'])
@@ -736,29 +842,44 @@ class BorrowController extends Controller
                 ->update([
                     'due_date' => $newDueDate->toDateString(),
                     'renewal_status' => 'approved',
+                    'renewal_days' => $daysToExtend,
                     'renewed_times' => ($record->renewed_times ?? 0) + 1,
+                    'fine_amount' => 0,
+                    'fine_status' => 'none',
+                ]);
+        } elseif ($record instanceof Borrow && $record->user_id) {
+            BorrowRecord::where('user_id', $record->user_id)
+                ->where('status', 'borrowing')
+                ->where('renewal_status', 'pending')
+                ->update([
+                    'due_date' => $newDueDate->toDateString(),
+                    'renewal_status' => 'approved',
+                    'renewal_days' => $daysToExtend,
+                    'renewed_times' => ($record->renewed_times ?? 0) + 1,
+                    'fine_amount' => 0,
+                    'fine_status' => 'none',
                 ]);
         }
 
-        // Thưởng +15 EXP cho độc giả vì gia hạn sách
-        if ($record->user_id) {
-            $borrowUser = User::find($record->user_id);
-            if ($borrowUser) {
-                $borrowUser->awardExp(15);
-            }
+        // Thưởng EXP cho độc giả vì gia hạn sách (+15 EXP cơ bản, awardExp tự nhân x2 cho VIP)
+        $expBonus = 15;
+        if ($record->user_id && $borrowUser) {
+            $awardResult = $borrowUser->awardExp(15);
+            $expBonus = (int) ($awardResult['added_exp'] ?? ($isVip ? 30 : 15));
         }
 
-        $bookTitle = $record instanceof BorrowRecord ? ($record->book->title ?? 'Sách') : 'Sách trong phiếu';
+        $bookTitle = $record instanceof BorrowRecord ? ($record->book->title ?? 'Sách') : ($record->code ?? 'Phiếu mượn #'.$record->id);
+        $borrowerName = $record->borrower_name ?? ($borrowUser->name ?? 'Độc giả');
         AuditLogger::log(
             action: 'APPROVE_RENEWAL',
-            description: "Thủ thư {$admin->name} đã duyệt yêu cầu gia hạn thêm 7 ngày cho cuốn \"{$bookTitle}\" của độc giả \"{$record->borrower_name}\" (Hạn mới: {$newDueDate->format('d/m/Y')}).",
+            description: "{$roleTitle} {$admin->name} đã duyệt yêu cầu gia hạn thêm {$daysToExtend} ngày cho \"{$bookTitle}\" của độc giả \"{$borrowerName}\" (Hạn mới: {$newDueDate->format('d/m/Y')}).",
             targetType: get_class($record),
             targetId: $record->id,
             oldValues: ['renewal_status' => 'pending', 'due_date' => $currentDueDate->toDateString()],
-            newValues: ['renewal_status' => 'approved', 'due_date' => $newDueDate->toDateString(), 'renewed_times' => 1]
+            newValues: ['renewal_status' => 'approved', 'renewal_days' => $daysToExtend, 'due_date' => $newDueDate->toDateString(), 'renewed_times' => ($record->renewed_times ?? 1)]
         );
 
-        $msg = 'Đồng ý gia hạn thành công! Hạn trả mới của cuốn sách là ngày '.$newDueDate->format('d/m/Y').' (+7 ngày). Độc giả nhận được +15 EXP!';
+        $msg = "Đồng ý gia hạn thành công! Hạn trả mới của sách là ngày {$newDueDate->format('d/m/Y')} (+{$daysToExtend} ngày). Độc giả được cộng +{$expBonus} EXP!";
 
         return $request->wantsJson() || $request->ajax()
             ? response()->json([
@@ -766,6 +887,7 @@ class BorrowController extends Controller
                 'message' => $msg,
                 'new_due_date' => $newDueDate->format('d/m/Y'),
                 'renewal_status' => 'approved',
+                'renewal_days' => $daysToExtend,
                 'borrow_id' => $record->id,
             ])
             : redirect()->back()->with('success', $msg);
@@ -1213,6 +1335,9 @@ class BorrowController extends Controller
         $totalOverdue = (clone $baseBorrowCount)->where('status', 'borrowing')
             ->where('due_date', '<', Carbon::now()->toDateString())->count();
 
+        $isVip = $user && method_exists($user, 'isVip') ? $user->isVip() : false;
+        $maxRenewalDays = $user && method_exists($user, 'maxRenewalDays') ? $user->maxRenewalDays() : 7;
+
         return view('borrows.tracking', compact(
             'mode',
             'status',
@@ -1222,7 +1347,10 @@ class BorrowController extends Controller
             'totalPending',
             'totalApproved',
             'totalNotBorrowed',
-            'totalOverdue'
+            'totalOverdue',
+            'user',
+            'isVip',
+            'maxRenewalDays'
         ));
     }
 
@@ -1259,7 +1387,9 @@ class BorrowController extends Controller
 
         $isOverdue = $borrow->due_date ? Carbon::parse($borrow->due_date)->startOfDay()->isPast() : false;
         $isBorrowing = in_array($borrow->status, ['borrowing', 'approved']) || $borrow->borrow_status === 'Đã mượn';
-        $canRenew = $isBorrowing && $borrow->borrow_status !== 'Chưa mượn' && ! $isOverdue && ($borrow->renewal_status ?? 'none') === 'none' && ($borrow->renewed_times ?? 0) < 1;
+        $borrowUser = $borrow->user ?? ($borrow->user_id ? User::find($borrow->user_id) : $user);
+        $maxRenewals = $borrowUser && method_exists($borrowUser, 'maxRenewalsAllowed') ? $borrowUser->maxRenewalsAllowed() : 1;
+        $canRenew = $isBorrowing && $borrow->borrow_status !== 'Chưa mượn' && ($borrow->renewal_status ?? 'none') === 'none' && ($borrow->renewed_times ?? 0) < $maxRenewals;
 
         return response()->json([
             'success' => true,
@@ -1272,8 +1402,11 @@ class BorrowController extends Controller
             'status' => $borrow->status,
             'borrow_status' => $borrow->borrow_status,
             'renewal_status' => $borrow->renewal_status ?? 'none',
+            'renewal_days' => $borrow->renewal_days ?? 7,
+            'is_overdue' => $isOverdue,
             'can_renew' => $canRenew,
             'total_quantity' => $borrow->total_quantity,
+            'borrow_days' => ($borrow->borrow_date && $borrow->due_date) ? max(1, Carbon::parse($borrow->borrow_date)->diffInDays(Carbon::parse($borrow->due_date))) : 14,
             'notes' => $borrow->notes,
             'items' => $items,
         ]);
@@ -1311,7 +1444,9 @@ class BorrowController extends Controller
         }
 
         $isVip = method_exists($user, 'isVip') ? $user->isVip() : false;
-        $borrowDays = method_exists($user, 'borrowDurationDays') ? $user->borrowDurationDays() : 14;
+        $maxDays = method_exists($user, 'borrowDurationDays') ? $user->borrowDurationDays() : ($isVip ? 30 : 14);
+        $requestedDays = (int) $request->input('borrow_days', 0);
+        $borrowDays = ($requestedDays > 0 && $requestedDays <= $maxDays) ? $requestedDays : $maxDays;
         $dueDate = Carbon::now()->addDays($borrowDays)->toDateString();
         $depositFee = $isVip ? 0.00 : (float) ($totalBooks * 50000);
         $phone = $request->input('phone') ?: ($user->phone_number ?: ($user->phone ?? '0123456789'));
@@ -1381,7 +1516,7 @@ class BorrowController extends Controller
                     'delivery_method' => 'counter_normal',
                     'deposit_fee' => $isVip ? 0 : ($qty * 50000),
                     'deposit_amount' => $isVip ? 0 : ($qty * 50000),
-                    'notes' => "[Phiếu {$code}] Đăng ký mượn từ Giỏ sách",
+                    'notes' => "[Phiếu {$code}] {$notes}",
                     'fine_amount' => 0,
                     'fine_status' => 'none',
                 ]);
